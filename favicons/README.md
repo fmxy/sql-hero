@@ -9,22 +9,3 @@ SQL Hero ships with **Sword Hero** embedded in [index.html](../index.html). The 
 | 3 · Headband Hero | ![Headband](3-16.png) | ![Headband Hero on a transparent background](3-128.png) | [16 px](3-16.png) · [48 px](3-48.png) · [128 px](3-128.png) · [Original](3.png) |
 
 The full-size PNGs are 1254 × 1254 pixels. [Generation prompts](prompts.txt) document the three variations.
-
-## Switch the tab icon
-
-From the repository root, run the following command with Node.js. Replace `1` with the design number you want. It updates only the embedded 48 px PNG.
-
-```sh
-node - 1 <<'NODE'
-const fs = require('node:fs')
-const choice = process.argv[2]
-if (!['1', '2', '3'].includes(choice)) throw Error('Choose 1, 2 or 3')
-const png = fs.readFileSync('favicons/' + choice + '-48.png', 'base64')
-const html = fs.readFileSync('index.html', 'utf8')
-const icon = /(<link rel="icon"[^>]*href="data:image\/png;base64,)[^"]+/g
-if (html.match(icon)?.length !== 1) throw Error('Expected one embedded PNG favicon')
-fs.writeFileSync('index.html', html.replace(icon, (_, prefix) => prefix + png))
-NODE
-```
-
-Open `index.html` in a fresh tab, review the one-line change in GitHub Desktop, then commit and push. The Cloudflare build copies only `index.html` into `dist/`, so the gallery stays in GitHub and visitors receive only the selected icon.
