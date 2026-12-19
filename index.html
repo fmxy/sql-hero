@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A responsive SQL learning game built around portable, cross-dialect concepts.">
-    <title>SQL Hero: Battle of the Database</title>
+    <title>SQL Hero</title>
     <style>
         * {
             margin: 0;
@@ -12,26 +12,27 @@
             box-sizing: border-box;
         }
 
-        html, body {
-            min-height: 100%;
-        }
-
         body {
-            min-height: 100vh;
-            min-height: 100dvh;
+            --footer-height: 44px;
+            height: 100vh;
+            height: 100dvh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
+            gap: clamp(8px, 2.5vh, 28px);
             background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
             font-family: 'Courier New', monospace;
             padding: clamp(4px, 1.5vw, 20px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
             overflow: auto;
         }
 
         #game-container {
             width: min(680px, 100%);
-            height: min(720px, calc(100vh - clamp(8px, 3vw, 40px)));
-            height: min(720px, calc(100dvh - clamp(8px, 3vw, 40px)));
+            flex: 1;
+            min-height: 0;
+            max-height: 720px;
+            margin-block: auto;
             background: #1f2937;
             border: 4px solid #4b5563;
             border-radius: 8px;
@@ -531,6 +532,83 @@
             opacity: 0.9;
         }
 
+        /* Site notices */
+        footer, #notice header, #notice button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        footer {
+            flex: 0 0 var(--footer-height);
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        footer a {
+            padding: 0 14px;
+            line-height: var(--footer-height);
+            color: inherit;
+            text-decoration: none;
+        }
+
+        footer a:hover, #notice a { color: #67e8f9; text-decoration: underline; }
+        footer a:focus-visible, #notice :focus-visible { outline: 2px solid #fbbf24; }
+
+        #notice {
+            margin: auto;
+            width: min(540px, 92vw);
+            max-height: 88vh;
+            max-height: 88dvh;
+            border: 1px solid #59687f;
+            border-radius: 12px;
+            background: #1f2937;
+            color: #e2e8f0;
+            font: 15px/1.5 system-ui, sans-serif;
+            box-shadow: 0 18px 64px #0006;
+        }
+
+        #notice[open] { display: flex; flex-direction: column; }
+        #notice::backdrop { background: rgb(3 7 18 / 76%); }
+        #notice header {
+            padding: 10px 12px 10px clamp(14px, 4vw, 24px);
+            border-bottom: 1px solid #475569;
+            flex-wrap: wrap;
+        }
+
+        #notice h2 {
+            flex: 1;
+            font: bold clamp(16px, 4vw, 21px) 'Courier New', monospace;
+            color: #67e8f9;
+        }
+
+        #notice button {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            font: bold 14px 'Courier New', monospace;
+            color: inherit;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        #notice button:hover { background: #374151; }
+        #notice button[aria-pressed="true"] { background: #164e63; color: #a5f3fc; }
+        #notice #notice-close { margin-left: 6px; font-size: 24px; }
+        #notice-body {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            overflow-wrap: anywhere;
+            padding: clamp(14px, 4vw, 24px);
+            scrollbar-color: #687890 #1f2937;
+        }
+
+        #notice h3 { margin: 1.1em 0 0.2em; font-size: 1em; color: #fff; }
+        #notice address { font-style: normal; }
+        #notice address strong { color: #fff; }
+        #notice section { margin-top: 1em; }
+
         @media (max-width: 640px) {
             #game-container {
                 border-width: 2px;
@@ -566,13 +644,12 @@
 
         @media (orientation: landscape) and (max-height: 500px) {
             body {
-                align-items: flex-start;
-                padding: 4px;
+                padding: 4px 4px env(safe-area-inset-bottom, 0px);
+                gap: 6px;
             }
 
             #game-container {
                 width: min(720px, 100%);
-                height: calc(100dvh - 8px);
             }
 
             #battle-screen {
@@ -1313,6 +1390,131 @@
         function defeat() {
             showEndScreen("defeat-screen");
         }
+    </script>
+
+    <!-- Site notices share one dialog so a visit never reloads the game. -->
+    <footer>
+        <a href="#legal" aria-haspopup="dialog" title="Impressum">Legal Notice</a>
+        <span aria-hidden="true">·</span>
+        <a href="#privacy" aria-haspopup="dialog" title="Datenschutz">Privacy</a>
+    </footer>
+
+    <dialog id="notice" aria-labelledby="notice-title">
+        <header>
+            <h2 id="notice-title"></h2>
+            <button type="button" lang="en" aria-label="English" aria-pressed="true">EN</button>
+            <button type="button" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
+            <button type="button" id="notice-close" aria-label="Close" autofocus>×</button>
+        </header>
+        <div id="notice-body" tabindex="0">
+            <address>
+                <strong>Frederik Müller</strong> · <span lang="en">Germany</span><span lang="de" hidden>Deutschland</span><br>
+                <a href="mailto:fmueller.de@gmail.com">fmueller.de@gmail.com</a>
+            </address>
+
+            <section data-page="legal" lang="en" data-title="Legal Notice">
+                <p>I created and run SQL Hero as a free, non-commercial project. You can play all levels without an account.</p>
+                <h3>Questions or feedback?</h3>
+                <p>Email me if you spot a mistake in a SQL question or have a suggestion for the game.</p>
+            </section>
+            <section data-page="legal" lang="de" data-title="Impressum" hidden>
+                <p>Ich habe SQL Hero als kostenloses, nicht kommerzielles Projekt entwickelt und betreibe es selbst. Alle Level sind ohne Anmeldung spielbar.</p>
+                <h3>Fragen oder Feedback?</h3>
+                <p>Schreib mir gerne eine E-Mail, wenn du einen Fehler in einer SQL-Frage findest oder eine Idee für das Spiel hast.</p>
+            </section>
+
+            <section data-page="privacy" lang="en" data-title="Privacy" hidden>
+                <p>I’m responsible for how this site handles your data. Your answers, health and progress stay in this tab and reset when you reload or close it.</p>
+                <h3>Hosting and security</h3>
+                <p>Cloudflare delivers the game and protects it from abuse. It processes your IP address and request details such as the page, time and browser. The game itself sets no cookies. Cloudflare may use <a href="https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/">security cookies</a> when needed.</p>
+                <h3>Traffic and performance</h3>
+                <p>Cloudflare provides traffic statistics. Where enabled, its <a href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Web Analytics</a> script measures visits and page performance without using cookies. I use these reports to understand usage and improve loading times.</p>
+                <h3>Purpose and retention</h3>
+                <p>I rely on my legitimate interests in running a secure, reliable game, improving it and answering inquiries (Art. 6(1)(f) GDPR). If you contact me, I use your email address and message to reply. I keep correspondence only as long as needed to resolve your request or meet legal obligations.</p>
+                <p>Cloudflare processes technical data for as long as needed to provide and secure its services. Processing may take place outside the EEA, including in the US. <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">Cloudflare’s data processing terms</a> explain the EU–US Data Privacy Framework and standard contractual clauses for international transfers.</p>
+                <h3>Your rights</h3>
+                <p>You can email me to request access, correction, deletion or restriction of your data. You can also lodge a complaint with a data protection authority.</p>
+                <h3>Right to object</h3>
+                <p>You may object to processing based on legitimate interests for reasons relating to your particular situation.</p>
+            </section>
+            <section data-page="privacy" lang="de" data-title="Datenschutz" hidden>
+                <p>Ich bin für die Verarbeitung deiner Daten auf dieser Website verantwortlich. Deine Antworten, Lebenspunkte und dein Spielstand bleiben in diesem Tab. Wenn du ihn schließt oder die Seite neu lädst, beginnt das Spiel von vorn.</p>
+                <h3>Hosting und Sicherheit</h3>
+                <p>Cloudflare liefert das Spiel aus und schützt es vor Missbrauch. Dabei verarbeitet Cloudflare deine IP-Adresse und Angaben zum Aufruf wie Seite, Uhrzeit und Browser. Das Spiel selbst setzt keine Cookies. Cloudflare kann bei Bedarf <a href="https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/">Sicherheitscookies</a> einsetzen.</p>
+                <h3>Besuche und Ladezeiten</h3>
+                <p>Cloudflare stellt Zugriffsstatistiken bereit. Wo <a href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Web Analytics</a> aktiviert ist, misst ein Skript Besuche und Ladezeiten ohne Cookies. Ich nutze die Berichte, um die Nutzung zu verstehen und Ladezeiten zu verbessern.</p>
+                <h3>Zwecke und Speicherdauer</h3>
+                <p>Meine berechtigten Interessen sind der sichere und zuverlässige Betrieb des Spiels, seine Verbesserung und die Beantwortung von Anfragen (Art. 6 Abs. 1 lit. f DSGVO). Wenn du mir schreibst, verwende ich deine E-Mail-Adresse und Nachricht für die Antwort. Ich bewahre die Korrespondenz nur so lange auf, wie es für dein Anliegen oder gesetzliche Pflichten erforderlich ist.</p>
+                <p>Cloudflare verarbeitet technische Daten so lange, wie dies für den Betrieb und die Sicherheit der Dienste erforderlich ist. Die Verarbeitung kann außerhalb des EWR stattfinden, auch in den USA. Die <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">Datenschutzvereinbarung von Cloudflare</a> erläutert den EU-US-Datenschutzrahmen und die Standardvertragsklauseln für internationale Datenübermittlungen.</p>
+                <h3>Deine Rechte</h3>
+                <p>Du kannst per E-Mail Auskunft, Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen. Du kannst dich auch bei einer Datenschutzaufsichtsbehörde beschweren.</p>
+                <h3>Widerspruchsrecht</h3>
+                <p>Aus Gründen, die sich aus deiner besonderen Situation ergeben, kannst du der Verarbeitung auf Grundlage berechtigter Interessen widersprechen.</p>
+            </section>
+        </div>
+    </dialog>
+
+    <script>
+        const notice = document.getElementById("notice");
+        const closeNotice = document.getElementById("notice-close");
+        const languages = notice.querySelectorAll("button[lang]");
+        let language = "en";
+        let pausedFeedback = false;
+
+        function syncNotice() {
+            const page = location.hash.slice(1);
+            if (page !== "legal" && page !== "privacy") {
+                if (notice.open) notice.close();
+                if (pausedFeedback) {
+                    feedbackTimer = setTimeout(advanceAfterFeedback, feedbackDelay);
+                    pausedFeedback = false;
+                }
+                return;
+            }
+
+            notice.lang = language;
+            closeNotice.setAttribute("aria-label", language === "de" ? "Schließen" : "Close");
+            languages.forEach(button => button.setAttribute("aria-pressed", button.lang === language));
+            notice.querySelectorAll("address span").forEach(span => span.hidden = span.lang !== language);
+            notice.querySelectorAll("section").forEach(section => {
+                section.hidden = section.dataset.page !== page || section.lang !== language;
+                if (!section.hidden) document.getElementById("notice-title").textContent = section.dataset.title;
+            });
+            if (!notice.open) {
+                pausedFeedback = feedbackTimer !== null;
+                clearScheduledTransition();
+                notice.showModal();
+            }
+            document.getElementById("notice-body").scrollTop = 0;
+        }
+
+        languages.forEach(button => button.addEventListener("click", () => {
+            language = button.lang;
+            syncNotice();
+        }));
+
+        // Only go back for a link opened in this tab. A direct visit must stay on the site.
+        document.querySelectorAll("footer a").forEach(link => link.addEventListener("click", event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            history.pushState({ fromGame: true }, "", link.hash);
+            syncNotice();
+        }));
+
+        function dismissNotice(event) {
+            event.preventDefault();
+            if (history.state?.fromGame) {
+                history.back();
+            } else {
+                history.replaceState(null, "", location.href.split("#")[0]);
+                syncNotice();
+            }
+        }
+
+        closeNotice.addEventListener("click", dismissNotice);
+        notice.addEventListener("cancel", dismissNotice);
+        window.addEventListener("hashchange", syncNotice);
+        syncNotice();
     </script>
 </body>
 </html>
