@@ -181,11 +181,8 @@
         }
 
         .back-button {
-            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
-            border: 2px solid #9ca3af;
-            border-radius: 6px;
+            border: 2px solid;
             padding: clamp(6px, 1.5vw, 10px) clamp(8px, 2vw, 12px);
-            font-size: clamp(16px, 4vw, 24px);
             cursor: pointer;
             transition: all 0.2s;
             flex-shrink: 0;
@@ -1043,7 +1040,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     </div>
                 </div>
                 <button class="back-button" onclick="returnToMenu()" title="Return to Menu" aria-label="Return to menu">
-                    ⬅️
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                        <path fill="var(--gold)" d="M0 6h12v2H6v4H4v-1H3v-1H2V9H1V8H0Z"/>
+                        <path fill="currentColor" d="M4 0h2v4h6v3H6v4H4v-1H3V9H2V8H1V7H0V4h1V3h1V2h1V1h1Z"/>
+                    </svg>
                 </button>
                 <div class="health-container">
                     <div class="health-label">BOSS HP</div>
