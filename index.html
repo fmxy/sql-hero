@@ -101,7 +101,7 @@
             min-height: min-content;
         }
 
-        .level-button {
+        .level-button, .victory-action {
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -116,7 +116,8 @@
             transition: background .12s, border-color .12s;
         }
 
-        .level-button:hover, .level-button:focus-visible {
+        .level-button:hover, .level-button:focus-visible,
+        .victory-action:hover, .victory-action:focus-visible {
             background: #49356d;
             border-color: var(--gold);
             box-shadow: 0 4px #100c24;
@@ -518,6 +519,7 @@
 
         .choice-button:focus-visible,
         .level-button:focus-visible,
+        .victory-action:focus-visible,
         .back-button:focus-visible,
         .restart-button:focus-visible {
             outline: 3px solid #fbbf24;
@@ -549,8 +551,54 @@
             font: normal 46px/1 var(--pixel);
         }
 
-        #victory-screen .end-message {
-            color: #10b981;
+        #victory-screen {
+            background: #211a40;
+            color: var(--cream);
+            text-align: center;
+            gap: clamp(10px, 2.5dvh, 20px);
+            padding: 12px;
+            justify-content: safe center;
+            overflow-y: auto;
+        }
+
+        .victory-emblem {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--gold);
+        }
+
+        .victory-emblem svg {
+            width: 36px;
+            height: 54px;
+            fill: currentColor;
+        }
+
+        .victory-emblem svg:last-child {
+            transform: scaleX(-1);
+        }
+
+        #victory-title {
+            font: normal clamp(50px, 11dvh, 80px)/.9 var(--pixel);
+        }
+
+        #victory-title span {
+            color: var(--gold);
+        }
+
+        #victory-summary {
+            color: var(--lavender);
+            font-size: clamp(13px, 3.5vw, 16px);
+            margin-top: 8px;
+        }
+
+        .victory-action {
+            flex: none;
+            justify-content: center;
+            width: min(100%, 300px);
+            min-height: clamp(46px, 8dvh, 60px);
+            color: var(--cream);
+            font: normal clamp(26px, 7vw, 32px)/1 var(--pixel);
         }
 
         #defeat-screen .end-message {
@@ -727,7 +775,7 @@
             color: var(--gold);
         }
 
-        .level-button:active {
+        .level-button:active, .victory-action:active {
             transform: translateY(2px);
             box-shadow: 0 2px #100c24;
         }
@@ -1038,13 +1086,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             </div>
         </div>
 
-        <div id="victory-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title">
-            <div class="end-message" id="victory-title">🎉 VICTORY! 🎉</div>
-            <div style="color: #d1d5db; text-align: center; font-size: clamp(14px, 3.5vw, 18px);">
-                You mastered these portable SQL concepts and defeated the boss!
+        <div id="victory-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title" aria-describedby="victory-summary">
+            <div class="victory-emblem" aria-hidden="true">
+                <svg viewBox="0 0 12 18">
+                    <path id="laurel" d="M5 0h2v3H5v2H3V2h2zM1 4h2v3h1V6h2V5h2v3H6v1H3v2h2v-1h3v2H6v1H4v1h3v-1h3v2H8v1h4v2H9v-1H6v-1H4v-2H2v-2H1v-2H0V8h2V7H1z"/>
+                </svg>
+                <span class="portrait" id="victory-hero"></span>
+                <svg viewBox="0 0 12 18"><use href="#laurel"/></svg>
             </div>
-            <button class="restart-button" onclick="returnToMenu()">RETURN TO MENU</button>
-            <button class="restart-button" onclick="restartLevel()" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-color: #047857;">PLAY LEVEL AGAIN</button>
+            <div>
+                <h2 id="victory-title">Victory<span>!</span></h2>
+                <p id="victory-summary"></p>
+            </div>
+            <button class="victory-action" onclick="returnToMenu()">Return to menu</button>
+            <button class="victory-action" onclick="restartLevel()">Play level again</button>
         </div>
 
         <div id="defeat-screen" role="dialog" aria-modal="true" aria-labelledby="defeat-title">
@@ -1629,6 +1684,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function victory() {
+            const level = levels[currentLevel];
+            document.getElementById("victory-hero").dataset.hero = level.playerSprite;
+            document.getElementById("victory-summary").textContent = "You defeated " + level.bossName + "!";
             showEndScreen("victory-screen");
         }
 
