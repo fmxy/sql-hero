@@ -7,3 +7,4 @@
 .wrangler/
 node_modules/
 dist/
+/alternative_assets/
