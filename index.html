@@ -101,7 +101,7 @@
             min-height: min-content;
         }
 
-        .level-button, .victory-action {
+        .level-button, .end-action {
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -117,7 +117,7 @@
         }
 
         .level-button:hover, .level-button:focus-visible,
-        .victory-action:hover, .victory-action:focus-visible {
+        .end-action:hover, .end-action:focus-visible {
             background: #49356d;
             border-color: var(--gold);
             box-shadow: 0 4px #100c24;
@@ -516,9 +516,8 @@
 
         .choice-button:focus-visible,
         .level-button:focus-visible,
-        .victory-action:focus-visible,
-        .back-button:focus-visible,
-        .restart-button:focus-visible {
+        .end-action:focus-visible,
+        .back-button:focus-visible {
             outline: 3px solid #fbbf24;
             outline-offset: 2px;
         }
@@ -527,28 +526,14 @@
             display: none !important;
         }
 
-        #victory-screen, #defeat-screen {
+        .end-screen {
+            --accent: var(--gold);
             display: none;
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.95);
-            justify-content: center;
+            inset: 0;
+            z-index: 10;
             align-items: center;
             flex-direction: column;
-            gap: 20px;
-            padding: 20px;
-            z-index: 10;
-        }
-
-        .end-message {
-            text-align: center;
-            font: normal 46px/1 var(--pixel);
-        }
-
-        #victory-screen {
             background: #211a40;
             color: var(--cream);
             text-align: center;
@@ -558,67 +543,48 @@
             overflow-y: auto;
         }
 
-        .victory-emblem {
+        #defeat-screen {
+            --accent: #ff887b;
+        }
+
+        .end-emblem {
             display: flex;
             align-items: center;
             gap: 10px;
-            color: var(--gold);
+            color: var(--accent);
         }
 
-        .victory-emblem svg {
+        .end-emblem svg {
             width: 36px;
             height: 54px;
             fill: currentColor;
         }
 
-        .victory-emblem svg:last-child {
+        .end-emblem svg:last-child {
             transform: scaleX(-1);
         }
 
-        #victory-title {
+        .end-screen h2 {
             font: normal clamp(50px, 11dvh, 80px)/.9 var(--pixel);
         }
 
-        #victory-title span {
-            color: var(--gold);
+        .end-screen h2 span {
+            color: var(--accent);
         }
 
-        #victory-summary {
+        .end-screen p {
             color: var(--lavender);
             font-size: clamp(13px, 3.5vw, 16px);
             margin-top: 8px;
         }
 
-        .victory-action {
+        .end-action {
             flex: none;
             justify-content: center;
             width: min(100%, 300px);
             min-height: clamp(46px, 8dvh, 60px);
             color: var(--cream);
             font: normal clamp(26px, 7vw, 32px)/1 var(--pixel);
-        }
-
-        #defeat-screen .end-message {
-            color: #ef4444;
-        }
-
-        .restart-button {
-            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 8px;
-            font-family: 'Courier New', monospace;
-            font-size: clamp(14px, 3.5vw, 18px);
-            font-weight: bold;
-            cursor: pointer;
-            border: 2px solid #6d28d9;
-            margin: 5px;
-        }
-
-        .restart-button:hover {
-            transform: translateY(-2px);
-            opacity: 0.9;
         }
 
         /* Site notices */
@@ -772,7 +738,7 @@
             color: var(--gold);
         }
 
-        .level-button:active, .victory-action:active {
+        .level-button:active, .end-action:active {
             transform: translateY(2px);
             box-shadow: 0 2px #100c24;
         }
@@ -803,7 +769,7 @@
             border-color: var(--stroke);
         }
 
-        .choice-button:not(:disabled), .restart-button, .back-button {
+        .choice-button:not(:disabled), .back-button {
             background: #49356d;
             border-color: #8270ad;
             color: var(--cream);
@@ -1086,8 +1052,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             </div>
         </div>
 
-        <div id="victory-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title" aria-describedby="victory-summary">
-            <div class="victory-emblem" aria-hidden="true">
+        <div id="victory-screen" class="end-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title" aria-describedby="victory-summary">
+            <div class="end-emblem" aria-hidden="true">
                 <svg viewBox="0 0 12 18">
                     <path id="laurel" d="M5 0h2v3H5v2H3V2h2zM1 4h2v3h1V6h2V5h2v3H6v1H3v2h2v-1h3v2H6v1H4v1h3v-1h3v2H8v1h4v2H9v-1H6v-1H4v-2H2v-2H1v-2H0V8h2V7H1z"/>
                 </svg>
@@ -1098,17 +1064,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 <h2 id="victory-title">Victory<span>!</span></h2>
                 <p id="victory-summary"></p>
             </div>
-            <button class="victory-action" onclick="returnToMenu()">Return to menu</button>
-            <button class="victory-action" onclick="restartLevel()">Play level again</button>
+            <button class="end-action" onclick="returnToMenu()">Return to menu</button>
+            <button class="end-action" onclick="restartLevel()">Play level again</button>
         </div>
 
-        <div id="defeat-screen" role="dialog" aria-modal="true" aria-labelledby="defeat-title">
-            <div class="end-message" id="defeat-title">💀 DEFEATED 💀</div>
-            <div style="color: #d1d5db; text-align: center; font-size: clamp(14px, 3.5vw, 18px);">
-                Review the explanations and try the level again.
+        <div id="defeat-screen" class="end-screen" role="dialog" aria-modal="true" aria-labelledby="defeat-title" aria-describedby="defeat-summary">
+            <div class="end-emblem" aria-hidden="true">
+                <svg viewBox="0 0 12 18">
+                    <path id="bolt" d="M2 2h5v2h1v2h1v2h1v2H7v2h1v2h1v2H7v-1H6v-1H5v-1H4v-1H3v-1H2v-1H1V8h4V6H4V4H2Z"/>
+                </svg>
+                <span class="portrait" id="defeat-boss"></span>
+                <svg viewBox="0 0 12 18"><use href="#bolt"/></svg>
             </div>
-            <button class="restart-button" onclick="returnToMenu()">RETURN TO MENU</button>
-            <button class="restart-button" onclick="restartLevel()" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-color: #b91c1c;">RETRY LEVEL</button>
+            <div>
+                <h2 id="defeat-title">Defeat<span>!</span></h2>
+                <p id="defeat-summary"></p>
+            </div>
+            <button class="end-action" onclick="returnToMenu()">Return to menu</button>
+            <button class="end-action" onclick="restartLevel()">Retry level</button>
         </div>
     </div>
 
@@ -1691,6 +1664,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function defeat() {
+            const level = levels[currentLevel];
+            document.getElementById("defeat-boss").dataset.boss = level.bossSprite;
+            document.getElementById("defeat-summary").textContent = level.bossName + " got you this time.";
             showEndScreen("defeat-screen");
         }
     </script>
