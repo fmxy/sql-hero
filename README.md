@@ -41,6 +41,10 @@ Open `index.html` in a browser on desktop or mobile. The game uses HTML, CSS, an
 
 The `levels` array defines the questions, explanations, and difficulty for each battle. At startup, `validateQuestionBank()` checks that every question has the required context and exactly one correct choice. To add a question, add an entry to the relevant level’s `quests` array, reload the page, and test both a correct and an incorrect answer.
 
+## Typography
+
+The Arcade theme uses [Jersey 10](fonts/Jersey10-Regular.woff2) by The Soft Type Project Authors under the [SIL Open Font License 1.1](fonts/OFL.txt). The font and license are embedded in `index.html` for offline use.
+
 ## Favicon
 
 The [favicon gallery](favicons/README.md) includes all three designs, their source images and instructions for switching the browser icon.
