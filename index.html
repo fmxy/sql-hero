@@ -583,7 +583,7 @@
 
         footer {
             flex: 0 0 var(--footer-height);
-            color: #9ca3af;
+            color: #aba2c6;
             font-size: 12px;
         }
 
@@ -594,63 +594,94 @@
             text-decoration: none;
         }
 
-        footer a:hover, #notice a { color: #67e8f9; text-decoration: underline; }
-        footer a:focus-visible, #notice :focus-visible { outline: 2px solid #fbbf24; }
+        footer a:hover, #notice a {
+            color: var(--gold);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        footer a:focus-visible, #notice :focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
 
         #notice {
+            --inset: clamp(14px, 4vw, 24px);
             margin: auto;
             width: min(540px, 92vw);
             max-height: 88vh;
             max-height: 88dvh;
-            border: 1px solid #59687f;
-            border-radius: 12px;
-            background: #1f2937;
-            color: #e2e8f0;
-            font: 15px/1.5 system-ui, sans-serif;
-            box-shadow: 0 18px 64px #0006;
+            border: 2px solid var(--stroke);
+            border-radius: 8px;
+            background: #211a40;
+            color: var(--lavender);
+            font: 15px/1.55 "Avenir Next", system-ui, sans-serif;
+            box-shadow: 0 6px #100c24;
         }
 
         #notice[open] { display: flex; flex-direction: column; }
-        #notice::backdrop { background: rgb(3 7 18 / 76%); }
+        #notice::backdrop { background: rgb(16 12 36 / 80%); }
         #notice header {
-            padding: 10px 12px 10px clamp(14px, 4vw, 24px);
-            border-bottom: 1px solid #475569;
+            flex: none;
             flex-wrap: wrap;
-            border-color: var(--stroke);
+            gap: 6px;
+            padding: 10px 10px 12px var(--inset);
+            background: var(--tile);
+            border-bottom: 2px solid var(--stroke);
         }
 
         #notice h2 {
             flex: 1;
-            font: bold clamp(16px, 4vw, 21px) 'Courier New', monospace;
-            color: #67e8f9;
+            font: normal clamp(24px, 7.5vw, 36px)/1 var(--pixel);
+            color: var(--gold);
         }
 
         #notice button {
-            width: 40px;
-            height: 40px;
-            border: none;
-            border-radius: 6px;
-            font: bold 14px 'Courier New', monospace;
-            color: inherit;
-            background: transparent;
+            width: clamp(38px, 12vw, 44px);
+            height: 44px;
+            font: normal 23px/1 var(--pixel);
+            border: 2px solid;
             cursor: pointer;
         }
 
-        #notice button:hover { background: #374151; }
-        #notice button[aria-pressed="true"] { background: #164e63; color: #a5f3fc; }
-        #notice #notice-close { margin-left: 6px; font-size: 24px; }
+        #notice button[aria-pressed="true"] {
+            color: #211a40;
+            background: var(--gold);
+            border-color: var(--gold);
+        }
+
+        #notice-close { margin-left: 4px; }
+        #notice-body:focus-visible { outline-offset: -3px; }
         #notice-body {
             overflow-y: auto;
             overscroll-behavior: contain;
             overflow-wrap: anywhere;
-            padding: clamp(14px, 4vw, 24px);
-            scrollbar-color: #687890 #1f2937;
+            padding: var(--inset);
+            scrollbar-color: var(--stroke) #191432;
         }
 
-        #notice h3 { margin: 1.1em 0 0.2em; font-size: 1em; color: #fff; }
-        #notice address { font-style: normal; }
-        #notice address strong { color: #fff; }
-        #notice section { margin-top: 1em; }
+        #notice address {
+            padding: 10px 12px;
+            margin-bottom: 1em;
+            background: #191432;
+            border-left: 3px solid var(--stroke);
+            border-radius: 4px;
+            font-style: normal;
+        }
+
+        #notice address strong { color: var(--cream); }
+        #notice h3 {
+            margin: 18px 0 4px;
+            color: var(--cream);
+            font: normal 25px/1.1 var(--pixel);
+        }
+
+        #notice p + p { margin-top: 0.75em; }
+
+        @media (max-width: 319px) {
+            #notice h2 { flex-basis: 100%; }
+            #notice-close { margin-left: auto; }
+        }
 
         @media (max-width: 640px) {
             #game-container {
@@ -722,34 +753,21 @@
             color: var(--gold);
         }
 
-        .level-button:active, .end-action:active, .choice-button:active:enabled {
+        .level-button:active, .end-action:active, .choice-button:active:enabled, #notice button:active {
             transform: translateY(2px);
             box-shadow: 0 2px #100c24;
         }
 
-        footer, footer a {
-            color: #aba2c6;
-        }
-
-        footer a:hover, #notice h2, #notice a {
-            color: var(--gold);
-        }
-
-        #notice, #status-bar .health-container {
+        #status-bar .health-container {
             background: #191432;
             border-color: #554675;
-        }
-
-        #notice button[aria-pressed=true] {
-            color: var(--cream);
-            background: #564585;
         }
 
         .character-name {
             color: var(--cream);
         }
 
-        .choice-button, .back-button {
+        .choice-button, .back-button, #notice button {
             background: #49356d;
             border-color: #8270ad;
             color: var(--cream);
@@ -757,7 +775,8 @@
             border-radius: 4px;
         }
 
-        .choice-button:is(:hover, :focus-visible):enabled, .back-button:hover {
+        .choice-button:is(:hover, :focus-visible):enabled, .back-button:hover,
+        #notice button:hover:not([aria-pressed="true"]) {
             background: #584082;
             border-color: var(--gold);
         }
