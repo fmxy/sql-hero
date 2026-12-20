@@ -1203,48 +1203,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div id="main-menu">
             <h1 class="menu-title">SQL <span>HERO</span></h1>
             <div class="menu-subtitle">Choose Your Challenge</div>
-            <div class="level-buttons">
-                <button class="level-button" onclick="startLevel(0)" aria-label="SQL Hero, basic SELECT queries, difficulty 1 of 5">
-                    <span class="portrait" data-hero="hero" aria-hidden="true"></span>
-                    <div class="level-copy">
-                        <div class="level-name">SQL Hero</div>
-                        <div class="level-difficulty" aria-hidden="true">★☆☆☆☆</div>
-                        <div class="level-topic">SELECT • FROM • WHERE</div>
-                    </div>
+            <div class="level-buttons"></div>
+            <template id="level-template">
+                <button class="level-button" type="button">
+                    <span class="portrait" aria-hidden="true"></span>
+                    <span class="level-copy">
+                        <span class="level-name"></span>
+                        <span class="level-difficulty" aria-hidden="true"></span>
+                        <span class="level-topic"></span>
+                    </span>
                 </button>
-                <button class="level-button" onclick="startLevel(1)" aria-label="SQL Pro, grouping and sorting, difficulty 2 of 5">
-                    <span class="portrait" data-hero="pro" aria-hidden="true"></span>
-                    <div class="level-copy">
-                        <div class="level-name">SQL Pro</div>
-                        <div class="level-difficulty" aria-hidden="true">★★☆☆☆</div>
-                        <div class="level-topic">COUNT • GROUP BY • HAVING</div>
-                    </div>
-                </button>
-                <button class="level-button" onclick="startLevel(2)" aria-label="SQL Wizard, nulls and joins, difficulty 3 of 5">
-                    <span class="portrait" data-hero="wizard" aria-hidden="true"></span>
-                    <div class="level-copy">
-                        <div class="level-name">SQL Wizard</div>
-                        <div class="level-difficulty" aria-hidden="true">★★★☆☆</div>
-                        <div class="level-topic">NULL • JOIN • COALESCE</div>
-                    </div>
-                </button>
-                <button class="level-button" onclick="startLevel(3)" aria-label="SQL Master, combining and structuring queries, difficulty 4 of 5">
-                    <span class="portrait" data-hero="master" aria-hidden="true"></span>
-                    <div class="level-copy">
-                        <div class="level-name">SQL Master</div>
-                        <div class="level-difficulty" aria-hidden="true">★★★★☆</div>
-                        <div class="level-topic">UNION • CASE • EXISTS • CTE</div>
-                    </div>
-                </button>
-                <button class="level-button" onclick="startLevel(4)" aria-label="SQL Legend, portable advanced queries, difficulty 5 of 5">
-                    <span class="portrait" data-hero="legend" aria-hidden="true"></span>
-                    <div class="level-copy">
-                        <div class="level-name">SQL Legend</div>
-                        <div class="level-difficulty" aria-hidden="true">★★★★★</div>
-                        <div class="level-topic">SUBQUERIES • QUERY REASONING</div>
-                    </div>
-                </button>
-            </div>
+            </template>
+            <noscript>Enable JavaScript to play SQL Hero. The game runs entirely in your browser.</noscript>
         </div>
 
         <!-- Battle Screen -->
@@ -1428,6 +1398,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const levels = [
             {
                 playerName: "SQL Hero",
+                topic: "SELECT • FROM • WHERE",
                 playerSprite: "hero",
                 bossName: "Syntax Slime",
                 bossSprite: "syntax-slime",
@@ -1478,6 +1449,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             },
             {
                 playerName: "SQL Pro",
+                topic: "COUNT • GROUP BY • HAVING",
                 playerSprite: "pro",
                 bossName: "COUNT Cobra",
                 bossSprite: "count-cobra",
@@ -1541,6 +1513,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             },
             {
                 playerName: "SQL Wizard",
+                topic: "NULL • JOIN • COALESCE",
                 playerSprite: "wizard",
                 bossName: "NULL Dragon",
                 bossSprite: "null-dragon",
@@ -1604,6 +1577,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             },
             {
                 playerName: "SQL Master",
+                topic: "UNION • CASE • EXISTS • CTE",
                 playerSprite: "master",
                 bossName: "Index Demon",
                 bossSprite: "index-demon",
@@ -1680,6 +1654,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             },
             {
                 playerName: "SQL Legend",
+                topic: "SUBQUERIES • QUERY REASONING",
                 playerSprite: "legend",
                 bossName: "Schema Star",
                 bossSprite: "schema-star",
@@ -1799,6 +1774,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             defeat: "See results"
         };
 
+        const awards = new Map();
+
+        function renderMenu() {
+            const template = document.getElementById("level-template");
+            const buttons = levels.map((level, index) => {
+                const button = template.content.firstElementChild.cloneNode(true);
+                button.onclick = () => startLevel(index);
+                button.querySelector(".portrait").dataset.hero = level.playerSprite;
+                button.querySelector(".level-name").textContent = level.playerName;
+                button.querySelector(".level-topic").textContent = level.topic;
+                button.querySelector(".level-difficulty").textContent =
+                    "★".repeat(index + 1) + "☆".repeat(levels.length - index - 1);
+                button.setAttribute("aria-label", level.playerName + ", " + level.topic +
+                    ", difficulty " + (index + 1) + " of " + levels.length);
+
+                const award = awards.get(level);
+                if (award) {
+                    button.dataset.award = award;
+                    button.title = award === "perfect" ? "Perfect run this session" : "Level cleared this session";
+                    button.setAttribute("aria-description", button.title);
+                }
+                return button;
+            });
+            document.querySelector(".level-buttons").replaceChildren(...buttons);
+            const count = levels.filter(level => awards.has(level)).length;
+            document.querySelector(".menu-subtitle").textContent = count
+                ? count + " of " + levels.length + " bosses defeated"
+                : "Choose Your Challenge";
+        }
+
+        renderMenu();
+
         function shuffleChoices(choices) {
             const shuffled = choices.map(choice => ({ ...choice }));
             for (let index = shuffled.length - 1; index > 0; index--) {
@@ -1839,6 +1846,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function returnToMenu() {
+            renderMenu();
             showScreen("main-menu");
             pendingAction = null;
 
@@ -2132,16 +2140,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function awardVictory() {
-            const button = document.querySelectorAll(".level-button")[currentLevel];
-            if (button.dataset.award === "perfect") return;
-            const perfect = playerHP === playerMaxHP;
-            button.dataset.award = perfect ? "perfect" : "cleared";
-            button.title = perfect ? "Perfect run this session" : "Level cleared this session";
-            button.setAttribute("aria-description", button.title);
-
-            const count = document.querySelectorAll(".level-button[data-award]").length;
-            document.querySelector(".menu-subtitle").textContent =
-                count + " of " + levels.length + " bosses defeated";
+            const level = levels[currentLevel];
+            if (awards.get(level) !== "perfect") {
+                awards.set(level, playerHP === playerMaxHP ? "perfect" : "cleared");
+            }
         }
 
         function showFeedback(choice, explanation, action) {
