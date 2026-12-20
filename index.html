@@ -1202,10 +1202,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "_____ hero_name FROM heroes;",
                         choices: [
                             { text: "SELECT", correct: true },
-                            { text: "GET", correct: false },
-                            { text: "READ", correct: false }
+                            { text: "GET", correct: false, feedback: "GET cannot start this query. Use SELECT followed by the column you want to see." },
+                            { text: "READ", correct: false, feedback: "READ does not choose columns. SELECT hero_name asks for the name column." }
                         ],
-                        explanation: "SELECT identifies the columns or expressions that a query returns."
+                        explanation: "SELECT names the columns to return. Here the result has just one column, hero_name."
                     },
                     {
                         dialogue: "Which keyword tells SQL where to find the rows?",
@@ -1213,10 +1213,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT hero_name _____ heroes;",
                         choices: [
                             { text: "FROM", correct: true },
-                            { text: "IN", correct: false },
-                            { text: "OF", correct: false }
+                            { text: "IN", correct: false, feedback: "IN tests membership in a list or query result. Use FROM to name the source table." },
+                            { text: "OF", correct: false, feedback: "SQL uses FROM before the table name. FROM heroes tells SQL where to read the rows." }
                         ],
-                        explanation: "FROM introduces the table or table expression used by the query."
+                        explanation: "FROM names the source of the rows. Here SQL reads the heroes table."
                     },
                     {
                         dialogue: "How do you keep only active heroes?",
@@ -1224,10 +1224,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT hero_name\nFROM heroes\n_____ active = 1;",
                         choices: [
                             { text: "WHERE", correct: true },
-                            { text: "HAVING", correct: false },
-                            { text: "FILTER", correct: false }
+                            { text: "HAVING", correct: false, feedback: "HAVING filters groups. Use WHERE to check each hero’s active value before grouping." },
+                            { text: "FILTER", correct: false, feedback: "FILTER can limit the rows used by an aggregate. Use WHERE to filter the query’s rows." }
                         ],
-                        explanation: "WHERE filters individual rows before they are returned or grouped."
+                        explanation: "WHERE tests each row. Only heroes whose active value is 1 make it into the result."
                     }
                 ]
             },
@@ -1246,10 +1246,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT _____ FROM orders;",
                         choices: [
                             { text: "COUNT(*)", correct: true },
-                            { text: "SUM(*)", correct: false },
-                            { text: "TOTAL(*)", correct: false }
+                            { text: "COUNT(amount)", correct: false, feedback: "COUNT(amount) skips orders with a NULL amount. COUNT(*) includes them too." },
+                            { text: "SUM(amount)", correct: false, feedback: "SUM(amount) adds up the amounts. COUNT(*) tells you how many orders there are." }
                         ],
-                        explanation: "COUNT(*) counts rows, including rows that contain NULL values in some columns."
+                        explanation: "COUNT(*) counts every row, including orders whose amount is NULL."
                     },
                     {
                         dialogue: "How do you count orders for each customer?",
@@ -1257,10 +1257,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\n_____ customer_id;",
                         choices: [
                             { text: "GROUP BY", correct: true },
-                            { text: "ORDER BY", correct: false },
-                            { text: "WHERE", correct: false }
+                            { text: "ORDER BY", correct: false, feedback: "ORDER BY sorts the results. Use GROUP BY to give each customer a separate count." },
+                            { text: "WHERE", correct: false, feedback: "WHERE decides which rows to keep. GROUP BY puts rows for the same customer together." }
                         ],
-                        explanation: "GROUP BY collects rows with the same customer_id before COUNT(*) is calculated."
+                        explanation: "GROUP BY collects a customer’s rows together. COUNT(*) then counts each group separately."
                     },
                     {
                         dialogue: "Which clause filters groups after counting?",
@@ -1268,10 +1268,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\n_____ COUNT(*) > 5;",
                         choices: [
                             { text: "HAVING", correct: true },
-                            { text: "WHERE", correct: false },
-                            { text: "ORDER BY", correct: false }
+                            { text: "WHERE", correct: false, feedback: "WHERE runs before the groups exist. Use HAVING once each group has a count." },
+                            { text: "ORDER BY", correct: false, feedback: "ORDER BY changes the order but keeps all groups. HAVING removes the small groups." }
                         ],
-                        explanation: "HAVING filters groups after aggregation. WHERE filters rows before grouping."
+                        explanation: "HAVING applies the test to each group’s count. A count of 5 fails the > 5 test."
                     },
                     {
                         dialogue: "How do you put the busiest customer first?",
@@ -1279,10 +1279,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\nORDER BY COUNT(*) _____;",
                         choices: [
                             { text: "DESC", correct: true },
-                            { text: "ASC", correct: false },
-                            { text: "DOWN", correct: false }
+                            { text: "ASC", correct: false, feedback: "ASC puts the smallest counts first. Use DESC to start with the largest." },
+                            { text: "DOWN", correct: false, feedback: "The SQL keyword for descending order is DESC. It puts the largest count first." }
                         ],
-                        explanation: "DESC sorts from larger values to smaller values. ASC does the reverse."
+                        explanation: "DESC puts larger counts first. Customers with equal counts can appear in either order."
                     }
                 ]
             },
@@ -1301,10 +1301,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT member_name\nFROM members\nWHERE email _____;",
                         choices: [
                             { text: "IS NULL", correct: true },
-                            { text: "= NULL", correct: false },
-                            { text: "== NULL", correct: false }
+                            { text: "= NULL", correct: false, feedback: "Comparing a value to NULL with = gives an unknown result. IS NULL tests for a missing value." },
+                            { text: "IS NOT NULL", correct: false, feedback: "IS NOT NULL finds members who have an address. IS NULL finds those without one." }
                         ],
-                        explanation: "NULL represents an unknown or missing value, so portable SQL tests it with IS NULL."
+                        explanation: "IS NULL is true for a missing email, so WHERE keeps that member."
                     },
                     {
                         dialogue: "Which join keeps every customer?",
@@ -1312,21 +1312,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "LEFT JOIN", correct: true },
-                            { text: "INNER JOIN", correct: false },
-                            { text: "CROSS JOIN", correct: false }
+                            { text: "INNER JOIN", correct: false, feedback: "INNER JOIN drops Leo because he has no order. LEFT JOIN keeps him with a NULL order ID." },
+                            { text: "RIGHT JOIN", correct: false, feedback: "RIGHT JOIN keeps every order. LEFT JOIN keeps every customer, including Leo." }
                         ],
-                        explanation: "LEFT JOIN preserves all rows from its left input and fills unmatched right-side columns with NULL."
+                        explanation: "LEFT JOIN keeps Leo even without a match. His order_id is NULL, while Mira gets two rows."
                     },
                     {
                         dialogue: "How do you show zero for a missing price?",
-                        context: "Keep any price already on file. The fallback applies only to NULL prices.",
+                        context: "Keep any recorded price. Only NULL prices should become zero.",
                         query: "SELECT product_name,\n       _____ AS display_price\nFROM products;",
                         choices: [
                             { text: "COALESCE(price, 0)", correct: true },
-                            { text: "NULLIF(price, 0)", correct: false },
-                            { text: "DEFAULT(price, 0)", correct: false }
+                            { text: "NULLIF(price, 0)", correct: false, feedback: "NULLIF turns a zero price into NULL. COALESCE(price, 0) does the reverse for missing prices." },
+                            { text: "COALESCE(0, price)", correct: false, feedback: "Zero is never NULL, so this always returns 0. Put price first to keep existing prices." }
                         ],
-                        explanation: "COALESCE returns the first non-NULL argument and is the portable choice for fallback values."
+                        explanation: "COALESCE returns the first value that isn’t NULL. It checks the price before trying 0."
                     },
                     {
                         dialogue: "How do you list each city once?",
@@ -1334,10 +1334,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT _____ city\nFROM customers;",
                         choices: [
                             { text: "DISTINCT", correct: true },
-                            { text: "ALL", correct: false },
-                            { text: "SINGLE", correct: false }
+                            { text: "ALL", correct: false, feedback: "ALL keeps repeated cities. DISTINCT keeps only one copy of each result row." },
+                            { text: "SINGLE", correct: false, feedback: "SINGLE is not a deduplication keyword. SELECT DISTINCT city returns each city once." }
                         ],
-                        explanation: "DISTINCT removes duplicate result rows. ALL keeps duplicates and is normally the default."
+                        explanation: "DISTINCT removes duplicate result rows. Selecting only city gives one row per city."
                     }
                 ]
             },
@@ -1352,14 +1352,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 quests: [
                     {
                         dialogue: "Which join keeps only matching orders?",
-                        context: "Show Mira twice for her two orders. Leave Leo out because he has no orders.",
+                        context: "Show Mira twice for her two orders. Skip customers without orders and guest orders without customers.",
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "INNER JOIN", correct: true },
-                            { text: "LEFT JOIN", correct: false },
-                            { text: "CROSS JOIN", correct: false }
+                            { text: "LEFT JOIN", correct: false, feedback: "LEFT JOIN adds a row for Leo with a NULL order ID. INNER JOIN skips him." },
+                            { text: "RIGHT JOIN", correct: false, feedback: "RIGHT JOIN would include guest orders with no customer. INNER JOIN requires a match." }
                         ],
-                        explanation: "INNER JOIN returns rows only when the join condition matches on both sides."
+                        explanation: "INNER JOIN produces one row per matching pair. Mira has two matches and Leo has none."
                     },
                     {
                         dialogue: "How do you build one list of unique emails?",
@@ -1367,10 +1367,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT email FROM customers\n_____\nSELECT email FROM leads;",
                         choices: [
                             { text: "UNION", correct: true },
-                            { text: "UNION ALL", correct: false },
-                            { text: "JOIN", correct: false }
+                            { text: "UNION ALL", correct: false, feedback: "UNION ALL keeps every copy of a shared email. UNION keeps one copy." },
+                            { text: "INTERSECT", correct: false, feedback: "INTERSECT keeps only emails in both lists. UNION keeps addresses from either list." }
                         ],
-                        explanation: "UNION combines compatible query results and removes duplicates. UNION ALL keeps duplicates."
+                        explanation: "UNION combines the two lists and removes duplicate rows across the whole result."
                     },
                     {
                         dialogue: "Which expression gives each score a label?",
@@ -1378,10 +1378,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT student_name,\n  _____ WHEN score >= 70 THEN 'pass'\n       ELSE 'retry'\n  END AS result\nFROM tests;",
                         choices: [
                             { text: "CASE", correct: true },
-                            { text: "IF", correct: false },
-                            { text: "SWITCH", correct: false }
+                            { text: "IF", correct: false, feedback: "This WHEN … THEN … ELSE … END expression starts with CASE. IF uses different syntax where available." },
+                            { text: "SWITCH", correct: false, feedback: "Use CASE before WHEN in portable SQL. ELSE supplies the label when the test fails." }
                         ],
-                        explanation: "CASE is the portable SQL conditional expression. It finishes with END."
+                        explanation: "CASE tests the WHEN condition. A score of 70 passes because the comparison includes equality."
                     },
                     {
                         dialogue: "How do you check for at least one order?",
@@ -1389,10 +1389,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
                         choices: [
                             { text: "EXISTS", correct: true },
-                            { text: "CONTAINS", correct: false },
-                            { text: "FOUND", correct: false }
+                            { text: "NOT EXISTS", correct: false, feedback: "NOT EXISTS finds customers without orders. EXISTS keeps those with at least one match." },
+                            { text: "IN", correct: false, feedback: "IN needs a value to compare with the results. EXISTS only asks whether a row was found." }
                         ],
-                        explanation: "EXISTS is true when its subquery returns at least one row."
+                        explanation: "EXISTS needs just one matching row. Even two matching orders produce one customer row."
                     },
                     {
                         dialogue: "Which keyword starts a common table expression?",
@@ -1400,10 +1400,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "_____ recent_orders AS (\n  SELECT order_id FROM orders\n  WHERE status = 'open'\n)\nSELECT * FROM recent_orders;",
                         choices: [
                             { text: "WITH", correct: true },
-                            { text: "TEMP", correct: false },
-                            { text: "DEFINE", correct: false }
+                            { text: "TEMP", correct: false, feedback: "TEMP alone cannot name a query result. WITH defines recent_orders for this statement." },
+                            { text: "DEFINE", correct: false, feedback: "Use WITH before the name of a common table expression. The final SELECT can then use that name." }
                         ],
-                        explanation: "WITH introduces a common table expression that can be referenced by the following statement."
+                        explanation: "WITH names a query result for this statement. The final SELECT can read it like a table."
                     }
                 ]
             },
@@ -1422,10 +1422,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT department, _____(salary)\nFROM employees\nGROUP BY department;",
                         choices: [
                             { text: "MAX", correct: true },
-                            { text: "SUM", correct: false },
-                            { text: "COUNT", correct: false }
+                            { text: "SUM", correct: false, feedback: "SUM adds the salaries together. MAX picks the largest individual salary." },
+                            { text: "COUNT", correct: false, feedback: "COUNT(salary) counts recorded salaries. MAX(salary) finds the highest one." }
                         ],
-                        explanation: "MAX returns the greatest non-NULL value in each group."
+                        explanation: "MAX returns the largest non-NULL salary in each department."
                     },
                     {
                         dialogue: "Which function sets the cutoff for above-average scores?",
@@ -1433,10 +1433,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT student_name\nFROM results\nWHERE score > (\n  SELECT _____(score) FROM results\n);",
                         choices: [
                             { text: "AVG", correct: true },
-                            { text: "MAX", correct: false },
-                            { text: "COUNT", correct: false }
+                            { text: "MAX", correct: false, feedback: "No score can exceed the maximum. AVG gives the mean, so scores above it can qualify." },
+                            { text: "COUNT", correct: false, feedback: "COUNT returns the number of scores, 3 here. AVG returns their mean, 75." }
                         ],
-                        explanation: "AVG calculates the mean. The scalar subquery supplies that value to the outer WHERE condition."
+                        explanation: "AVG gives 75 here. The outer query keeps 90 and excludes 75 because the test is strictly greater."
                     },
                     {
                         dialogue: "Which condition includes both ends of a range?",
@@ -1444,10 +1444,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT product_name\nFROM products\nWHERE price _____ 10 AND 20;",
                         choices: [
                             { text: "BETWEEN", correct: true },
-                            { text: "WITHIN", correct: false },
-                            { text: "RANGE", correct: false }
+                            { text: "NOT BETWEEN", correct: false, feedback: "NOT BETWEEN selects prices outside the range. BETWEEN includes both endpoints and everything inside." },
+                            { text: "RANGE", correct: false, feedback: "RANGE does not test a price against two limits here. Use BETWEEN 10 AND 20." }
                         ],
-                        explanation: "BETWEEN is inclusive, so BETWEEN 10 AND 20 includes both boundary values."
+                        explanation: "BETWEEN includes both limits. It checks that price is at least 10 and at most 20."
                     },
                     {
                         dialogue: "Which pattern matches names starting with A?",
@@ -1455,10 +1455,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT hero_name\nFROM heroes\nWHERE hero_name LIKE _____;",
                         choices: [
                             { text: "'A%'", correct: true },
-                            { text: "'%A'", correct: false },
-                            { text: "'%A%'", correct: false }
+                            { text: "'%A'", correct: false, feedback: "With % first, the name must end in A. Move % after A to match names starting with A." },
+                            { text: "'%A%'", correct: false, feedback: "A % on both sides allows A anywhere, even in LUNA. Use 'A%' to require A first." }
                         ],
-                        explanation: "'A%' requires A first, followed by zero or more characters."
+                        explanation: "The A must come first. The % after it matches zero or more characters, so A alone also qualifies."
                     },
                     {
                         dialogue: "How do you find customers with no orders?",
@@ -1466,10 +1466,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
                         choices: [
                             { text: "NOT EXISTS", correct: true },
-                            { text: "EXISTS", correct: false },
-                            { text: "NOT IN", correct: false }
+                            { text: "EXISTS", correct: false, feedback: "EXISTS keeps customers who placed orders. NOT EXISTS keeps those whose subquery is empty." },
+                            { text: "NOT IN", correct: false, feedback: "NOT IN needs a value and a list to compare it with. NOT EXISTS tests for an empty result directly." }
                         ],
-                        explanation: "NOT EXISTS is true when the correlated subquery returns no rows."
+                        explanation: "NOT EXISTS keeps Leo because his subquery is empty. A single matching order would exclude him."
                     }
                 ]
             }
@@ -1488,6 +1488,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     const correctAnswers = quest.choices.filter(choice => choice.correct);
                     if (!quest.dialogue || !quest.context || !quest.query || !quest.explanation || quest.query.split("_____").length !== 2) {
                         throw new Error("Level " + levelIndex + ", question " + questIndex + " needs context, an explanation and a query with one blank.");
+                    }
+                    if (quest.choices.some(choice => !choice.correct && !choice.feedback)) {
+                        throw new Error("Every incorrect option needs feedback on level " + levelIndex + ", question " + questIndex + ".");
                     }
                     if (quest.choices.length < 2 || correctAnswers.length !== 1) {
                         throw new Error("Level " + levelIndex + ", question " + questIndex + " must have exactly one correct answer.");
@@ -1738,7 +1741,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 ? "Correct! " + choice.text
                 : "Not quite. You chose " + choice.text;
             document.getElementById("feedback").classList.toggle("incorrect-feedback", !choice.correct);
-            document.getElementById("explanation").textContent = explanation;
+            document.getElementById("explanation").textContent = choice.feedback || explanation;
             document.getElementById("advance-label").textContent = actionLabels[action];
             document.getElementById("choices").hidden = true;
             document.getElementById("answer-review").hidden = false;
