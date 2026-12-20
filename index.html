@@ -2416,9 +2416,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         // A second tap can land on a new button that replaced the first one.
         let lastTap = null;
-        document.getElementById("game-container").addEventListener("click", event => {
-            const button = event.target.closest("button");
-            if (!button || event.detail === 0) return; // Keyboard and assistive activation.
+        document.addEventListener("click", event => {
+            const button = event.target.closest("#game-container button");
+            if (!button || event.detail === 0) {
+                // A different interaction, including a keyboard press, ends the tap sequence.
+                lastTap = null;
+                return;
+            }
             const { clientX: x, clientY: y, timeStamp: time } = event;
             if (lastTap && time - lastTap.time < 320 &&
                 Math.hypot(x - lastTap.x, y - lastTap.y) < 18 &&
