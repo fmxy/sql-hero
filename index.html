@@ -320,6 +320,8 @@
         }
 
         .player-health { --hp-color: #72dfac; }
+        .player-health.last-life { --hp-color: var(--gold); }
+        .last-life #player-status { color: var(--gold); }
         .boss-health { --hp-color: #ff887b; }
 
         @media (max-width: 355px) {
@@ -1234,7 +1236,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         <svg viewBox="0 0 12 12" shape-rendering="crispEdges">
                             <path fill-rule="evenodd" d="M1 1h4v1h2V1h4v1h1v4h-1v1h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V6H0V2h1Z"/>
                         </svg>
-                        HERO HP
+                        <span id="player-status">HERO HP</span>
                         <span class="health-value" id="player-hp-text">100/100</span>
                     </div>
                     <div class="health-bar-outer">
@@ -1272,7 +1274,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 </div>
             </div>
 
-            <section id="question-panel" tabindex="-1" aria-labelledby="question-progress dialogue-box" aria-describedby="context-text query-text">
+            <span id="life-warning" hidden></span>
+            <section id="question-panel" tabindex="-1" aria-labelledby="question-progress dialogue-box" aria-describedby="context-text query-text life-warning">
                 <div id="question-meta">
                     <span id="question-progress">Question 1 of 3</span>
                     <button id="open-example" type="button" aria-haspopup="dialog" onclick="openExample()">
@@ -1293,7 +1296,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     <h2 id="feedback-title"></h2>
                     <p id="explanation"></p>
                 </div>
-                <button id="advance" type="button" aria-describedby="feedback" onclick="advanceAfterFeedback()">
+                <button id="advance" type="button" aria-describedby="feedback life-warning" onclick="advanceAfterFeedback()">
                     <span id="advance-label"></span>
                     <svg aria-hidden="true" width="12" height="18" viewBox="0 0 6 9" shape-rendering="crispEdges">
                         <path id="arrow-next" fill="currentColor" d="M0 0h2v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0Z"/>
@@ -1827,8 +1830,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             startLevel(currentLevel);
         }
 
+        function damagePerHit(maxHP, hits) {
+            return Math.ceil(maxHP / hits);
+        }
+
         function setHitWidth(id, maxHP, hits) {
-            const damage = Math.ceil(maxHP / hits);
+            const damage = damagePerHit(maxHP, hits);
             const track = document.getElementById(id).parentElement;
             track.style.setProperty("--hit-width", (damage / maxHP * 100) + "%");
         }
@@ -1841,8 +1848,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
             playerBar.style.width = playerPercent + "%";
             bossBar.style.width = bossPercent + "%";
+            const level = levels[currentLevel];
+            const hitsLeft = Math.ceil(playerHP / damagePerHit(playerMaxHP, level.mistakeLimit));
+            const lastLife = hitsLeft === 1;
+            document.querySelector(".player-health").classList.toggle("last-life", lastLife);
+            document.getElementById("player-status").textContent = lastLife ? "LAST LIFE" : "HERO HP";
+            document.getElementById("life-warning").textContent =
+                lastLife && bossHP > 0 ? "One more mistake ends this battle." : "";
+            playerBar.setAttribute("aria-valuetext", playerHP + " HP, " + hitsLeft + (lastLife ? " hit left" : " hits left"));
             playerBar.setAttribute("aria-valuemax", playerMaxHP);
             playerBar.setAttribute("aria-valuenow", playerHP);
+            const answersLeft = Math.ceil(bossHP / damagePerHit(bossMaxHP, level.quests.length));
+            bossBar.setAttribute("aria-valuetext", bossHP + " HP, " + answersLeft + (answersLeft === 1 ? " correct answer left" : " correct answers left"));
             bossBar.setAttribute("aria-valuemax", bossMaxHP);
             bossBar.setAttribute("aria-valuenow", bossHP);
 
@@ -2065,7 +2082,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
             if (choice.correct) {
                 const isLastQuestion = questStep === level.quests.length - 1;
-                const regularDamage = Math.ceil(bossMaxHP / level.quests.length);
+                const regularDamage = damagePerHit(bossMaxHP, level.quests.length);
                 const damage = isLastQuestion ? bossHP : Math.min(regularDamage, bossHP);
                 bossHP = Math.max(0, bossHP - damage);
                 showDamage("boss-char", damage);
@@ -2077,7 +2094,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     isLastQuestion ? "victory" : "next"
                 );
             } else {
-                const mistakeDamage = Math.min(playerHP, Math.ceil(playerMaxHP / level.mistakeLimit));
+                const mistakeDamage = Math.min(playerHP, damagePerHit(playerMaxHP, level.mistakeLimit));
                 playerHP -= mistakeDamage;
                 showDamage("player-char", mistakeDamage);
                 updateHealth();
