@@ -173,6 +173,39 @@
             letter-spacing: .025em;
         }
 
+        /* Session rewards sit on the portrait so the difficulty stars stay independent. */
+        .level-button[data-award] .portrait {
+            position: relative;
+            --reward: #72dfac;
+        }
+
+        .level-button[data-award="perfect"] .portrait { --reward: var(--gold); }
+
+        .level-button[data-award] .portrait::before,
+        .level-button[data-award] .portrait::after {
+            content: "";
+            position: absolute;
+            bottom: -3px;
+            right: -5px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .level-button[data-award] .portrait::before {
+            background: #191432;
+            box-shadow: 0 0 0 2px var(--reward);
+            border-radius: 2px;
+        }
+
+        .level-button[data-award] .portrait::after {
+            background: var(--reward);
+            clip-path: path("M2 8h4v2h2V8h2V6h2V4h4v4h-2v2h-2v2h-2v2H6v-2H4v-2H2Z");
+        }
+
+        .level-button[data-award="perfect"] .portrait::after {
+            clip-path: path("M2 4h2v2h2v2h2V4h2v4h2V6h2V4h2v6h-2v4H4v-4H2Z");
+        }
+
         .level-difficulty {
             color: #fbbf24;
             flex-shrink: 0;
@@ -1011,11 +1044,18 @@
                 gap: 9px;
                 padding-inline: 8px;
             }
+            .level-button[data-award] .portrait::before,
+            .level-button[data-award] .portrait::after {
+                bottom: 1px;
+                right: -3px;
+            }
             .level-topic {
                 font-size: 9px;
             }
+            .level-name { font-size: clamp(21px, 4.4vw, 25px); }
             .level-difficulty {
-                font-size: 11px;
+                font-size: clamp(10px, 2vw, 11px);
+                letter-spacing: 0;
             }
             .level-button:last-child {
                 grid-column: 1/-1;
@@ -2051,8 +2091,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             }
         }
 
+        function awardVictory() {
+            const button = document.querySelectorAll(".level-button")[currentLevel];
+            if (button.dataset.award === "perfect") return;
+            const perfect = playerHP === playerMaxHP;
+            button.dataset.award = perfect ? "perfect" : "cleared";
+            button.title = perfect ? "Perfect run this session" : "Level cleared this session";
+            button.setAttribute("aria-description", button.title);
+
+            const count = document.querySelectorAll(".level-button[data-award]").length;
+            document.querySelector(".menu-subtitle").textContent =
+                count + " of " + levels.length + " bosses defeated";
+        }
+
         function showFeedback(choice, explanation, action) {
             pendingAction = action;
+            if (action === "victory") awardVictory();
             renderQuery(levels[currentLevel].quests[questStep], true);
             document.getElementById("feedback-title").textContent = choice.correct
                 ? "Correct! " + choice.text
