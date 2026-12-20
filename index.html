@@ -465,29 +465,45 @@
             color: #b4f4cf;
         }
 
+        #answer-review {
+            flex: none;
+            display: grid;
+            gap: 10px;
+        }
+
         #feedback {
-            margin-top: 7px;
-            padding: 8px 10px;
-            border-radius: 5px;
+            padding: 10px 12px;
+            border-radius: 6px;
             color: var(--cream);
-            border: 2px solid;
-            font-size: clamp(10px, 2.9vw, 13px);
-            line-height: 1.4;
-            max-width: 100%;
+            border: 2px solid var(--result-color);
+            background: #18453d;
+            --result-color: #72dfac;
+            font: 15px/1.4 "Avenir Next", system-ui, sans-serif;
             overflow-wrap: anywhere;
         }
 
-        #feedback.correct-feedback,
-        .choice-button.answer-correct,
-        .choice-button.revealed-correct {
-            background: #18453d;
-            border-color: #72dfac;
+        #feedback.incorrect-feedback {
+            background: #56273e;
+            --result-color: #ff887b;
         }
 
-        #feedback.incorrect-feedback,
-        .choice-button.answer-incorrect {
-            background: #56273e;
-            border-color: #ff887b;
+        #feedback-title {
+            color: var(--result-color);
+            font: normal 26px/1 var(--pixel);
+            margin-bottom: 4px;
+        }
+
+        #advance {
+            gap: 10px;
+            background: var(--gold);
+            color: #211a40;
+            border-color: #ffe0aa;
+            box-shadow: 0 3px #100c24;
+            border-radius: 4px;
+        }
+
+        #advance:is(:hover, :focus-visible) {
+            background: #ffd28e;
         }
 
         #choices {
@@ -497,8 +513,9 @@
             flex: 0 0 auto;
         }
 
-        .choice-button {
-            border: 2px solid;
+        .choice-button, #advance {
+            border-width: 2px;
+            border-style: solid;
             padding: 6px clamp(6px, 2vw, 15px);
             font: normal clamp(22px, 6vw, 26px)/1 var(--pixel);
             cursor: pointer;
@@ -514,11 +531,7 @@
             word-break: break-word;
         }
 
-        .choice-button:disabled {
-            cursor: not-allowed;
-            transition: none;
-        }
-
+        #advance:focus-visible,
         .choice-button:focus-visible,
         .level-button:focus-visible,
         .end-action:focus-visible,
@@ -771,7 +784,7 @@
             color: var(--gold);
         }
 
-        .level-button:active, .end-action:active, .choice-button:active:enabled, #notice button:active {
+        .level-button:active, .end-action:active, .choice-button:active, #advance:active, #notice button:active {
             transform: translateY(2px);
             box-shadow: 0 2px #100c24;
         }
@@ -788,7 +801,7 @@
             border-radius: 4px;
         }
 
-        .choice-button:is(:hover, :focus-visible):enabled, .back-button:hover,
+        .choice-button:is(:hover, :focus-visible), .back-button:hover,
         #notice button:hover:not([aria-pressed="true"]) {
             background: #584082;
             border-color: var(--gold);
@@ -1063,13 +1076,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     <div id="context-text"></div>
                 </div>
                 <pre id="query-preview" aria-label="SQL query with a blank"><code id="query-text"></code></pre>
-                <div id="feedback" role="status" aria-live="polite" hidden></div>
             </section>
 
-            <div id="choices" aria-label="Answer choices">
-                <button class="choice-button" type="button" onclick="makeChoice(0)">SELECT</button>
-                <button class="choice-button" type="button" onclick="makeChoice(1)">FROM</button>
-                <button class="choice-button" type="button" onclick="makeChoice(2)">WHERE</button>
+            <div id="choices" role="group" aria-label="Answer choices"></div>
+            <div id="answer-review" hidden>
+                <div id="feedback">
+                    <h2 id="feedback-title"></h2>
+                    <p id="explanation"></p>
+                </div>
+                <button id="advance" type="button" aria-describedby="feedback" onclick="advanceAfterFeedback()">
+                    <span id="advance-label"></span>
+                    <svg aria-hidden="true" width="12" height="18" viewBox="0 0 6 9" shape-rendering="crispEdges">
+                        <path fill="currentColor" d="M0 0h2v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0Z"/>
+                    </svg>
+                </button>
             </div>
         </div>
 
@@ -1112,12 +1132,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         let bossHP = 100;
         let bossMaxHP = 100;
         let questStep = 0;
-        let isProcessing = false;
         let currentLevel = 0;
         let currentChoices = [];
         let pendingAction = null;
-        let feedbackTimer = null;
-        const feedbackDelay = 1000;
+        const actionLabels = {
+            next: "Next question",
+            retry: "Try again",
+            victory: "See results",
+            defeat: "See results"
+        };
 
         const levels = [
             {
@@ -1442,7 +1465,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         function startLevel(levelIndex) {
             clearDamage();
-            clearScheduledTransition();
             currentLevel = levelIndex;
             const level = levels[levelIndex];
 
@@ -1451,8 +1473,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             playerHP = playerMaxHP;
             bossHP = bossMaxHP;
             questStep = 0;
-            isProcessing = false;
-            pendingAction = null;
 
             document.getElementById("player-name").textContent = level.playerName;
             document.getElementById("player-sprite").dataset.hero = level.playerSprite;
@@ -1472,13 +1492,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function returnToMenu() {
-            clearScheduledTransition();
             document.getElementById("main-menu").style.display = "flex";
             document.getElementById("battle-screen").style.display = "none";
             document.getElementById("battle-screen").inert = false;
             document.getElementById("victory-screen").style.display = "none";
             document.getElementById("defeat-screen").style.display = "none";
-            isProcessing = false;
             pendingAction = null;
 
             requestAnimationFrame(() => {
@@ -1532,12 +1550,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function loadQuestion() {
-            clearScheduledTransition();
             const level = levels[currentLevel];
             const quest = level.quests[questStep];
 
-            isProcessing = false;
-            pendingAction = null;
             currentChoices = shuffleChoices(quest.choices);
 
             document.getElementById("question-progress").textContent =
@@ -1546,15 +1561,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             document.getElementById("context-text").textContent = quest.context;
             document.getElementById("query-text").textContent = quest.query;
 
-            const feedback = document.getElementById("feedback");
-            feedback.hidden = true;
-            feedback.className = "";
+            showChoices();
+        }
 
+        function showChoices() {
+            pendingAction = null;
+            document.getElementById("answer-review").hidden = true;
+            document.getElementById("choices").hidden = false;
             updateChoices();
-            const battleScreen = document.getElementById("battle-screen");
-            const panel = document.getElementById("question-panel");
-            battleScreen.scrollTop = 0;
-            requestAnimationFrame(() => panel.focus({ preventScroll: true }));
+            document.getElementById("battle-screen").scrollTop = 0;
+            document.getElementById("question-panel").focus({ preventScroll: true });
         }
 
         function updateChoices() {
@@ -1571,25 +1587,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             });
         }
 
-        function disableButtons() {
-            document.querySelectorAll(".choice-button").forEach(button => {
-                button.disabled = true;
-            });
-        }
-
         function makeChoice(choiceIndex) {
-            if (isProcessing) return;
-            isProcessing = true;
-            disableButtons();
+            if (pendingAction) return;
 
             const level = levels[currentLevel];
             const quest = level.quests[questStep];
             const choice = currentChoices[choiceIndex];
-            const buttons = [...document.querySelectorAll(".choice-button")];
 
             if (choice.correct) {
-                buttons[choiceIndex].classList.add("answer-correct");
-
                 const isLastQuestion = questStep === level.quests.length - 1;
                 const regularDamage = Math.ceil(bossMaxHP / level.quests.length);
                 const damage = isLastQuestion ? bossHP : Math.min(regularDamage, bossHP);
@@ -1598,17 +1603,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 updateHealth();
 
                 showFeedback(
-                    true,
+                    choice,
                     quest.explanation,
                     isLastQuestion ? "victory" : "next"
                 );
             } else {
-                buttons[choiceIndex].classList.add("answer-incorrect");
-                const correctIndex = currentChoices.findIndex(answer => answer.correct);
-                if (correctIndex >= 0) {
-                    buttons[correctIndex].classList.add("revealed-correct");
-                }
-
                 const mistakeDamage = Math.min(playerHP, Math.ceil(playerMaxHP / level.mistakeLimit));
                 playerHP -= mistakeDamage;
                 showDamage("player-char", mistakeDamage);
@@ -1616,65 +1615,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
                 const defeated = playerHP <= 0;
                 showFeedback(
-                    false,
+                    choice,
                     quest.explanation,
                     defeated ? "defeat" : "retry"
                 );
             }
         }
 
-        function showFeedback(isCorrect, explanation, action) {
-            const feedback = document.getElementById("feedback");
-            feedback.textContent = (isCorrect ? "Correct! " : "Not quite. ") + explanation;
-            feedback.className = isCorrect ? "correct-feedback" : "incorrect-feedback";
-            feedback.hidden = false;
-
+        function showFeedback(choice, explanation, action) {
             pendingAction = action;
+            document.getElementById("feedback-title").textContent = choice.correct
+                ? "Correct! " + choice.text
+                : "Not quite. You chose " + choice.text;
+            document.getElementById("feedback").classList.toggle("incorrect-feedback", !choice.correct);
+            document.getElementById("explanation").textContent = explanation;
+            document.getElementById("advance-label").textContent = actionLabels[action];
+            document.getElementById("choices").hidden = true;
+            document.getElementById("answer-review").hidden = false;
+
             const battleScreen = document.getElementById("battle-screen");
-            requestAnimationFrame(() => {
-                battleScreen.scrollTop = battleScreen.scrollHeight;
-            });
-
-            feedbackTimer = setTimeout(advanceAfterFeedback, feedbackDelay);
-        }
-
-        function clearScheduledTransition() {
-            if (feedbackTimer !== null) {
-                clearTimeout(feedbackTimer);
-                feedbackTimer = null;
-            }
+            battleScreen.scrollTop = battleScreen.scrollHeight;
+            document.getElementById("advance").focus({ preventScroll: true });
         }
 
         function advanceAfterFeedback() {
-            clearScheduledTransition();
-
-            if (pendingAction === "next") {
+            const action = pendingAction;
+            pendingAction = null;
+            if (action === "next") {
                 questStep++;
                 loadQuestion();
-                return;
-            }
-
-            if (pendingAction === "retry") {
-                isProcessing = false;
-                pendingAction = null;
-                document.getElementById("feedback").hidden = true;
-                updateChoices();
-
-                const battleScreen = document.getElementById("battle-screen");
-                battleScreen.scrollTop = 0;
-                requestAnimationFrame(() => {
-                    const firstChoice = document.querySelector(".choice-button");
-                    if (firstChoice) firstChoice.focus();
-                });
-                return;
-            }
-
-            if (pendingAction === "victory") {
+            } else if (action === "retry") {
+                showChoices();
+            } else if (action === "victory") {
                 victory();
-                return;
-            }
-
-            if (pendingAction === "defeat") {
+            } else if (action === "defeat") {
                 defeat();
             }
         }
@@ -1771,16 +1745,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const closeNotice = document.getElementById("notice-close");
         const languages = notice.querySelectorAll("button[lang]");
         let language = "en";
-        let pausedFeedback = false;
 
         function syncNotice() {
             const page = location.hash.slice(1);
             if (page !== "legal" && page !== "privacy") {
                 if (notice.open) notice.close();
-                if (pausedFeedback) {
-                    feedbackTimer = setTimeout(advanceAfterFeedback, feedbackDelay);
-                    pausedFeedback = false;
-                }
                 return;
             }
 
@@ -1792,11 +1761,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 section.hidden = section.dataset.page !== page || section.lang !== language;
                 if (!section.hidden) document.getElementById("notice-title").textContent = section.dataset.title;
             });
-            if (!notice.open) {
-                pausedFeedback = feedbackTimer !== null;
-                clearScheduledTransition();
-                notice.showModal();
-            }
+            if (!notice.open) notice.showModal();
             document.getElementById("notice-body").scrollTop = 0;
         }
 
