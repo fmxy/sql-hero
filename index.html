@@ -226,60 +226,76 @@
             justify-content: space-between;
             gap: clamp(8px, 2vw, 15px);
             flex: 0 0 auto;
-            min-height: 72px;
+            min-height: 60px;
         }
 
         .health-container {
             flex: 1;
-            background: #374151;
-            padding: clamp(5px, 1.2vw, 10px);
-            border-radius: 6px;
-            border: 2px solid #6b7280;
             display: flex;
             flex-direction: column;
             justify-content: center;
+            gap: 6px;
+            padding: clamp(5px, 1.6vw, 10px);
+            background: #191432;
+            border: 2px solid var(--stroke);
+            border-radius: 5px;
         }
 
         .health-label {
-            color: #9ca3af;
-            font-size: clamp(9px, 3vw, 14px);
-            margin-bottom: 3px;
+            display: flex;
+            align-items: center;
+            gap: clamp(3px, 1vw, 6px);
+            color: var(--cream);
+            font: normal clamp(16px, 4.5vw, 22px)/1 var(--pixel);
+            white-space: nowrap;
+        }
+
+        .health-label svg {
+            width: clamp(12px, 3.5vw, 18px);
+            fill: var(--hp-color);
+        }
+
+        .health-value {
+            margin-left: auto;
+            color: var(--lavender);
+            font: bold clamp(10px, 2.7vw, 13px)/1 monospace;
         }
 
         .health-bar-outer {
-            background: #1f2937;
-            height: clamp(14px, 3.5vw, 24px);
-            border-radius: 4px;
-            overflow: hidden;
-            border: 2px solid #4b5563;
+            height: clamp(12px, 3.5vw, 16px);
             position: relative;
+            background: #49365f;
+            overflow: hidden;
+            border-radius: 2px;
+        }
+
+        /* Each segment is one hit, starting at the full end of the bar. */
+        .health-bar-outer::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            clip-path: inset(0 0 0 3px);
+            background: linear-gradient(to right, #191432 2px, transparent 2px)
+                        right / var(--hit-width, 100%) 100%;
         }
 
         .health-bar-inner {
             height: 100%;
-            transition: width 0.5s ease;
+            transition: width .35s ease;
+            background: var(--hp-color);
+            box-shadow: inset 0 3px #ffffff38, inset 0 -3px #100c2438;
         }
 
-        .health-value {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: clamp(9px, 2.5vw, 12px);
-            font-weight: bold;
-            text-shadow: 0 1px 2px #000;
+        .player-health { --hp-color: #72dfac; }
+        .boss-health { --hp-color: #ff887b; }
+
+        @media (max-width: 355px) {
+            .health-label svg { display: none; }
         }
 
-        .player-health {
-            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-
-        .boss-health {
-            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
-            color: white;
+        @media (max-width: 305px) {
+            .health-label { flex-wrap: wrap; }
+            .health-value { margin-left: 0; }
         }
 
         #battle-area {
@@ -758,11 +774,6 @@
             box-shadow: 0 2px #100c24;
         }
 
-        #status-bar .health-container {
-            background: #191432;
-            border-color: #554675;
-        }
-
         .character-name {
             color: var(--cream);
         }
@@ -996,11 +1007,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Battle Screen -->
         <div id="battle-screen" style="display: none;">
             <div id="status-bar">
-                <div class="health-container">
-                    <div class="health-label">HERO HP</div>
+                <div class="health-container player-health">
+                    <div class="health-label" aria-hidden="true">
+                        <svg viewBox="0 0 12 12" shape-rendering="crispEdges">
+                            <path fill-rule="evenodd" d="M1 1h4v1h2V1h4v1h1v4h-1v1h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V6H0V2h1Z"/>
+                        </svg>
+                        HERO HP
+                        <span class="health-value" id="player-hp-text">100/100</span>
+                    </div>
                     <div class="health-bar-outer">
-                        <div class="health-bar-inner player-health" id="player-health" role="progressbar" aria-label="Hero health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-                        <span class="health-value" id="player-hp-text" aria-hidden="true">100/100</span>
+                        <div class="health-bar-inner" id="player-health" role="progressbar" aria-label="Hero health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
                     </div>
                 </div>
                 <button class="back-button" onclick="returnToMenu()" title="Return to Menu" aria-label="Return to menu">
@@ -1009,11 +1025,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         <path fill="currentColor" d="M4 0h2v4h6v3H6v4H4v-1H3V9H2V8H1V7H0V4h1V3h1V2h1V1h1Z"/>
                     </svg>
                 </button>
-                <div class="health-container">
-                    <div class="health-label">BOSS HP</div>
+                <div class="health-container boss-health">
+                    <div class="health-label" aria-hidden="true">
+                        <svg viewBox="0 0 12 12" shape-rendering="crispEdges">
+                            <path fill-rule="evenodd" d="M3 0h6v1h2v2h1v5h-2v3H8V9H7v2H5V9H4v2H2V8H0V3h1V1h2ZM2 4v3h3V5H4V4Zm8 0H8v1H7v2h3Z"/>
+                        </svg>
+                        BOSS HP
+                        <span class="health-value" id="boss-hp-text">150/150</span>
+                    </div>
                     <div class="health-bar-outer">
-                        <div class="health-bar-inner boss-health" id="boss-health" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="150" aria-valuenow="150"></div>
-                        <span class="health-value" id="boss-hp-text" aria-hidden="true">150/150</span>
+                        <div class="health-bar-inner" id="boss-health" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="150" aria-valuenow="150"></div>
                     </div>
                 </div>
             </div>
@@ -1441,6 +1462,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             document.getElementById("victory-screen").style.display = "none";
             document.getElementById("defeat-screen").style.display = "none";
 
+            setHitWidth("player-health", playerMaxHP, level.mistakeLimit);
+            setHitWidth("boss-health", bossMaxHP, level.quests.length);
             updateHealth();
             loadQuestion();
         }
@@ -1462,6 +1485,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         function restartLevel() {
             startLevel(currentLevel);
+        }
+
+        function setHitWidth(id, maxHP, hits) {
+            const damage = Math.ceil(maxHP / hits);
+            const track = document.getElementById(id).parentElement;
+            track.style.setProperty("--hit-width", (damage / maxHP * 100) + "%");
         }
 
         function updateHealth() {
