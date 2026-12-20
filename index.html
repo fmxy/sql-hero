@@ -449,21 +449,29 @@
 
         #query-preview {
             margin-top: 7px;
-            padding: 8px 10px;
+            padding: 10px 12px;
             background: #191432;
             border: 1px solid var(--stroke);
             border-radius: 5px;
-            font-family: 'Courier New', monospace;
-            font-size: clamp(9px, 2.8vw, 12px);
-            line-height: 1.35;
+            font: clamp(12px, 3.4vw, 15px)/1.45 Menlo, Consolas, monospace;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
-            word-break: break-word;
-            min-width: 0;
-            max-width: 100%;
-            overflow-x: hidden;
-            color: #b4f4cf;
+            color: var(--cream);
         }
+
+        #query-text { font: inherit; }
+        .sql-keyword { color: #c8aeff; }
+        .sql-string { color: #b4f4cf; }
+
+        .query-blank, .query-answer {
+            border-radius: 3px;
+            padding: 1px 3px;
+            font-weight: bold;
+            color: #211a40;
+            background: var(--gold);
+        }
+
+        .query-answer { background: #72dfac; }
 
         #answer-review {
             flex: none;
@@ -1075,7 +1083,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     <span class="panel-label">SCENARIO</span>
                     <div id="context-text"></div>
                 </div>
-                <pre id="query-preview" aria-label="SQL query with a blank"><code id="query-text"></code></pre>
+                <pre id="query-preview"><code id="query-text"></code></pre>
             </section>
 
             <div id="choices" role="group" aria-label="Answer choices"></div>
@@ -1265,7 +1273,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "NULL Dragon: Which join keeps every customer, even customers without an order?",
                         context: "Left table: customers c\nRight table: orders o\nGoal: Keep every row from customers and match orders when available.",
-                        query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o ON c.customer_id = o.customer_id;",
+                        query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "LEFT JOIN", correct: true },
                             { text: "INNER JOIN", correct: false },
@@ -1276,7 +1284,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "NULL Dragon: Which portable expression replaces a missing price with zero?",
                         context: "Table: products(product_name, price)\nGoal: Return 0 when price is NULL.",
-                        query: "SELECT product_name, _____ AS display_price\nFROM products;",
+                        query: "SELECT product_name,\n       _____ AS display_price\nFROM products;",
                         choices: [
                             { text: "COALESCE(price, 0)", correct: true },
                             { text: "NULLIF(price, 0)", correct: false },
@@ -1309,7 +1317,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "Index Demon: Which join returns only customers that have a matching order?",
                         context: "Tables: customers c and orders o\nGoal: Discard customers with no matching order.",
-                        query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o ON c.customer_id = o.customer_id;",
+                        query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "INNER JOIN", correct: true },
                             { text: "LEFT JOIN", correct: false },
@@ -1331,7 +1339,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "Index Demon: Which portable expression creates the pass or retry label?",
                         context: "Table: tests(student_name, score)\nGoal: Label scores of 70 or higher as pass.",
-                        query: "SELECT student_name,\n       _____ WHEN score >= 70 THEN 'pass' ELSE 'retry' END AS result\nFROM tests;",
+                        query: "SELECT student_name,\n  _____ WHEN score >= 70 THEN 'pass'\n       ELSE 'retry'\n  END AS result\nFROM tests;",
                         choices: [
                             { text: "CASE", correct: true },
                             { text: "IF", correct: false },
@@ -1353,7 +1361,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "Index Demon: Which keyword begins this named common table expression?",
                         context: "Goal: Name the open-order query recent_orders, then select from it.",
-                        query: "_____ recent_orders AS (\n  SELECT order_id FROM orders WHERE status = 'open'\n)\nSELECT * FROM recent_orders;",
+                        query: "_____ recent_orders AS (\n  SELECT order_id FROM orders\n  WHERE status = 'open'\n)\nSELECT * FROM recent_orders;",
                         choices: [
                             { text: "WITH", correct: true },
                             { text: "TEMP", correct: false },
@@ -1442,8 +1450,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
                 level.quests.forEach((quest, questIndex) => {
                     const correctAnswers = quest.choices.filter(choice => choice.correct);
-                    if (!quest.context || !quest.query || !quest.explanation) {
-                        throw new Error("Level " + levelIndex + ", question " + questIndex + " is missing learning context.");
+                    if (!quest.context || !quest.query || !quest.explanation || quest.query.split("_____").length !== 2) {
+                        throw new Error("Level " + levelIndex + ", question " + questIndex + " needs context, an explanation and a query with one blank.");
                     }
                     if (quest.choices.length < 2 || correctAnswers.length !== 1) {
                         throw new Error("Level " + levelIndex + ", question " + questIndex + " must have exactly one correct answer.");
@@ -1559,13 +1567,47 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 "Question " + (questStep + 1) + " of " + level.quests.length;
             document.getElementById("dialogue-box").textContent = quest.dialogue;
             document.getElementById("context-text").textContent = quest.context;
-            document.getElementById("query-text").textContent = quest.query;
 
             showChoices();
         }
 
+        // The question bank uses uppercase keywords and single-quoted strings.
+        function appendSQL(code, sql) {
+            const tokens = sql.split(/('(?:''|[^'])*'|\b[A-Z]+\b)/g);
+            tokens.forEach((text, index) => {
+                if (index % 2 === 0) {
+                    code.append(text);
+                    return;
+                }
+                const token = document.createElement("span");
+                token.className = text.startsWith("'") ? "sql-string" : "sql-keyword";
+                token.textContent = text;
+                code.append(token);
+            });
+        }
+
+        function renderQuery(quest, reveal = false) {
+            const code = document.getElementById("query-text");
+            const [before, after] = quest.query.split("_____");
+            const slot = document.createElement("mark");
+            if (reveal) {
+                slot.className = "query-answer";
+                slot.textContent = quest.choices.find(choice => choice.correct).text;
+            } else {
+                slot.className = "query-blank";
+                slot.setAttribute("role", "img");
+                slot.setAttribute("aria-label", "blank");
+                slot.textContent = "_____";
+            }
+            code.replaceChildren();
+            appendSQL(code, before);
+            code.append(slot);
+            appendSQL(code, after);
+        }
+
         function showChoices() {
             pendingAction = null;
+            renderQuery(levels[currentLevel].quests[questStep]);
             document.getElementById("answer-review").hidden = true;
             document.getElementById("choices").hidden = false;
             updateChoices();
@@ -1624,6 +1666,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         function showFeedback(choice, explanation, action) {
             pendingAction = action;
+            renderQuery(levels[currentLevel].quests[questStep], true);
             document.getElementById("feedback-title").textContent = choice.correct
                 ? "Correct! " + choice.text
                 : "Not quite. You chose " + choice.text;
