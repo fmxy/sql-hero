@@ -2369,6 +2369,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             });
         }
 
+        // A second tap can land on a new button that replaced the first one.
+        let lastTap = null;
+        document.getElementById("game-container").addEventListener("click", event => {
+            const button = event.target.closest("button");
+            if (!button || event.detail === 0) return; // Keyboard and assistive activation.
+            const { clientX: x, clientY: y, timeStamp: time } = event;
+            if (lastTap && time - lastTap.time < 320 &&
+                Math.hypot(x - lastTap.x, y - lastTap.y) < 18 &&
+                !lastTap.button.getClientRects().length) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            lastTap = { button, x, y, time };
+        }, true);
+
         // Keep single-key shortcuts local to the focused game controls.
         document.getElementById("game-container").addEventListener("keydown", event => {
             if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
