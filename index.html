@@ -637,6 +637,30 @@
 
         .end-actions { width: min(100%, 300px); }
 
+        .end-screen .run-score {
+            font: 15px/1.35 "Avenir Next", system-ui, sans-serif;
+            color: var(--cream);
+        }
+
+        .review-run {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            min-height: 44px;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--gold);
+            cursor: pointer;
+            font: normal 24px/1 var(--pixel);
+        }
+
+        .review-run:is(:hover, :focus-visible) {
+            background: var(--tile);
+            outline: 2px solid var(--gold);
+        }
+
         .end-action.primary {
             background: var(--gold);
             border-color: #ffe0aa;
@@ -656,6 +680,9 @@
             .end-screen { flex-direction: row; }
             .end-heading, .end-actions { flex: 1; min-width: 0; }
             .end-action { padding-inline: 5px; gap: 7px; font-size: 24px; }
+            .end-heading { gap: 6px; }
+            .end-screen p { font-size: 13px; margin-top: 4px; }
+            .end-screen .run-score { font-size: 13px; }
         }
 
         /* Dialogs and site notices */
@@ -750,6 +777,11 @@
             line-height: 1.4;
         }
 
+        #example-title { text-wrap: balance; }
+        #example-question { color: var(--cream); font-size: 17px; }
+        #example-review strong { color: #72dfac; }
+        #example-review .missed { color: #ffac9f; }
+        #example-review p + p { margin-top: 8px; }
         #example .sql-preview { margin-top: 0; font-size: clamp(12px, 3.3vw, 14px); }
         #example-input {
             display: grid;
@@ -1224,7 +1256,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 <button id="advance" type="button" aria-describedby="feedback" onclick="advanceAfterFeedback()">
                     <span id="advance-label"></span>
                     <svg aria-hidden="true" width="12" height="18" viewBox="0 0 6 9" shape-rendering="crispEdges">
-                        <path fill="currentColor" d="M0 0h2v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0Z"/>
+                        <path id="arrow-next" fill="currentColor" d="M0 0h2v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0Z"/>
                     </svg>
                 </button>
             </div>
@@ -1242,7 +1274,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 <div>
                     <h2 id="victory-title">Victory<span>!</span></h2>
                     <p id="victory-summary"></p>
+                    <p id="victory-score" class="run-score"></p>
                 </div>
+                <button class="review-run" type="button" aria-haspopup="dialog" onclick="reviewAnswers()">
+                    Review answers
+                    <svg aria-hidden="true" width="10" height="15" viewBox="0 0 6 9">
+                        <use href="#arrow-next"/>
+                    </svg>
+                </button>
             </div>
             <div class="end-actions">
                 <button class="end-action primary" id="next-level" onclick="startLevel(currentLevel + 1)">
@@ -1266,7 +1305,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 <div>
                     <h2 id="defeat-title">Defeat<span>!</span></h2>
                     <p id="defeat-summary"></p>
+                    <p id="defeat-score" class="run-score"></p>
                 </div>
+                <button class="review-run" type="button" aria-haspopup="dialog" onclick="reviewAnswers()">
+                    Review answers
+                    <svg aria-hidden="true" width="10" height="15" viewBox="0 0 6 9">
+                        <use href="#arrow-next"/>
+                    </svg>
+                </button>
             </div>
             <div class="end-actions">
                 <button class="end-action primary" onclick="restartLevel()">Retry level</button>
@@ -1682,6 +1728,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         let questStep = 0;
         let currentLevel = 0;
         let currentChoices = [];
+        let attempts = [];
         let pendingAction = null;
         const actionLabels = {
             next: "Next question",
@@ -1715,6 +1762,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             playerHP = playerMaxHP;
             bossHP = bossMaxHP;
             questStep = 0;
+            attempts = [];
 
             document.getElementById("player-name").textContent = level.playerName;
             document.getElementById("player-sprite").dataset.hero = level.playerSprite;
@@ -1849,10 +1897,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             return table;
         }
 
-        function openExample() {
-            const quest = levels[currentLevel].quests[questStep];
-            const reveal = pendingAction !== null;
+        function reviewAnswers() {
+            const firstMiss = attempts.findIndex(answers => !answers[0].correct);
+            openExample(Math.max(0, firstMiss));
+        }
+
+        function showAttempts(answers, quest) {
+            const recap = document.getElementById("example-review");
+            recap.replaceChildren();
+            const addNote = (title, text, missed) => {
+                const note = document.createElement("p");
+                const label = document.createElement("strong");
+                label.textContent = title;
+                label.classList.toggle("missed", missed);
+                note.append(label, " " + text);
+                recap.append(note);
+            };
+
+            const mistakes = new Set(answers.filter(answer => !answer.correct));
+            for (const mistake of mistakes) {
+                addNote("You chose " + mistake.text + ".", mistake.feedback, true);
+            }
+            const solved = answers.some(answer => answer.correct);
+            const status = !solved ? "Solution" : mistakes.size ? "Solved on retry" : "First try";
+            addNote(status + ".", quest.explanation, false);
+        }
+
+        function openExample(reviewIndex = null) {
+            const reviewing = reviewIndex !== null;
+            const index = reviewIndex ?? questStep;
+            const quest = levels[currentLevel].quests[index];
+            const reveal = reviewing || pendingAction !== null;
             const dialog = document.getElementById("example");
+            document.getElementById("example-title").textContent = reviewing
+                ? "Question " + (index + 1) + " of " + attempts.length
+                : "Query example";
+            const previous = document.getElementById("review-previous");
+            const next = document.getElementById("review-next");
+            previous.hidden = next.hidden = !reviewing || attempts.length < 2;
+            if (reviewing) {
+                previous.onclick = () => openExample((index + attempts.length - 1) % attempts.length);
+                next.onclick = () => openExample((index + 1) % attempts.length);
+                showAttempts(attempts[index], quest);
+            }
+            document.getElementById("example-review").hidden = !reviewing;
+            const question = document.getElementById("example-question");
+            question.hidden = !reviewing;
+            question.textContent = quest.dialogue;
             document.getElementById("example-context").textContent = quest.context;
             renderQuery(quest, reveal, document.getElementById("example-query"));
             const inputs = Object.entries(quest.tables).map(([name, data]) => exampleTable(name, data));
@@ -1862,7 +1953,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             );
             document.getElementById("example-order").hidden =
                 quest.result.length <= 2 || quest.query.includes("ORDER BY");
-            dialog.showModal();
+            if (!dialog.open) dialog.showModal();
             dialog.querySelector(".dialog-body").scrollTop = 0;
         }
 
@@ -1929,6 +2020,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             const level = levels[currentLevel];
             const quest = level.quests[questStep];
             const choice = currentChoices[choiceIndex];
+            attempts[questStep] ??= [];
+            attempts[questStep].push(choice);
 
             if (choice.correct) {
                 const isLastQuestion = questStep === level.quests.length - 1;
@@ -1995,7 +2088,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             showScreen(screenId);
             screen.scrollTop = 0;
             const primary = screen.querySelector(".primary:not([hidden])");
-            primary.setAttribute("aria-describedby", screen.querySelector("p").id);
+            const score = screen.querySelector(".run-score");
+            const firstTry = attempts.filter(answers => answers[0].correct).length;
+            score.textContent = playerHP === 0
+                ? "Reached question " + attempts.length + " of " + levels[currentLevel].quests.length
+                : firstTry + " of " + attempts.length + " correct on the first try";
+            primary.setAttribute("aria-describedby", screen.querySelector("p").id + " " + score.id);
             primary.focus({ preventScroll: true });
         }
 
@@ -2023,12 +2121,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     <dialog id="example" class="game-dialog" aria-labelledby="example-title">
         <header>
-            <h2 id="example-title">Query example</h2>
+            <h2 id="example-title" aria-live="polite">Query example</h2>
+            <button type="button" id="review-previous" aria-label="Previous question" hidden>
+                <svg aria-hidden="true" width="12" height="18" viewBox="0 0 6 9">
+                    <use href="#arrow-next" transform="translate(6 0) scale(-1 1)"/>
+                </svg>
+            </button>
+            <button type="button" id="review-next" aria-label="Next question" hidden>
+                <svg aria-hidden="true" width="12" height="18" viewBox="0 0 6 9">
+                    <use href="#arrow-next"/>
+                </svg>
+            </button>
             <button type="button" aria-label="Close example" onclick="this.closest('dialog').close()" autofocus>×</button>
         </header>
         <div class="dialog-body" tabindex="0">
-            <p id="example-context"></p>
+            <div>
+                <h3 id="example-question" hidden></h3>
+                <p id="example-context"></p>
+            </div>
             <pre class="sql-preview"><code id="example-query"></code></pre>
+            <div id="example-review" hidden></div>
             <div id="example-input"></div>
             <div id="example-result"></div>
             <p id="example-order">Without ORDER BY, these rows can appear in any order.</p>
@@ -2098,6 +2210,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </dialog>
 
     <script>
+        document.getElementById("example").addEventListener("keydown", event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            const previous = document.getElementById("review-previous");
+            if (previous.hidden) return;
+            if (event.key === "ArrowLeft") previous.click();
+            if (event.key === "ArrowRight") document.getElementById("review-next").click();
+        });
+
         const notice = document.getElementById("notice");
         const closeNotice = document.getElementById("notice-close");
         const languages = notice.querySelectorAll("button[lang]");
