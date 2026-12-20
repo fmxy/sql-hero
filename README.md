@@ -48,3 +48,9 @@ SQL Hero turns a familiar programming task into a puzzle. You read a query, work
 The game is built with HTML, CSS, and vanilla JavaScript. [The game code](index.html) includes the questions, answer explanations, and battle logic. Everything runs in the browser using a built-in answer key. Cloudflare serves the game at [sql-hero.com](https://sql-hero.com).
 
 You’ll also find the [pixel-art portraits](portraits/) and [favicon designs](favicons/) in this repository. The arcade lettering uses [Jersey 10](fonts/Jersey10-Regular.woff2) by The Soft Type Project Authors under the [SIL Open Font License](fonts/OFL.txt).
+
+## Checking the questions
+
+Open `index.html` directly to play. To check the answer key with Node.js 24 or newer, run `node --test` from the repository root. No package install is needed.
+
+The tests run each completed query against its sample tables in an in-memory SQLite database. They check column names, rows, duplicates and any requested ordering. They also flag incorrect options that return the same rows on the sample data. This checks the examples in SQLite only. The game itself runs without a database.

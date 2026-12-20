@@ -1170,20 +1170,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
     </div>
 
-    <script>
-        let playerHP = 100;
-        let playerMaxHP = 100;
-        let bossHP = 100;
-        let bossMaxHP = 100;
-        let questStep = 0;
-        let currentLevel = 0;
-        let currentChoices = [];
-        let pendingAction = null;
-        const actionLabels = {
-            next: "Next question",
-            retry: "Try again",
-            victory: "See results",
-            defeat: "See results"
+    <script id="question-bank">
+        // The first row contains column names. Examples use the same tables as the SQL tests.
+        const samples = {
+            heroes: [
+                ["id", "hero_name", "active"],
+                [1, "ADA", 1], [2, "LUNA", 1], [3, "ASH", 0]
+            ],
+            orders: [
+                ["order_id", "customer_id", "amount"],
+                [1, 10, 25], [2, 20, 10], [3, 10, null], [4, 20, 30], [5, 20, 15]
+            ],
+            members: [
+                ["member_name", "email"],
+                ["Kit", "kit@example.org"], ["Sol", null]
+            ],
+            customers: [
+                ["customer_id", "customer_name"],
+                [1, "Mira"], [2, "Leo"]
+            ],
+            purchases: [
+                ["order_id", "customer_id"],
+                [101, 1], [102, 1], [103, null]
+            ],
+            products: [
+                ["product_name", "price"],
+                ["Map", 9], ["Ring", 10], ["Bow", 20], ["Cape", 21], ["Key", null]
+            ],
+            cities: [
+                ["customer_id", "city"],
+                [1, "Lima"], [2, "Lima"], [3, "Quito"], [4, "Lima"]
+            ],
+            contacts: [["email"], ["mei@example.org"], ["jo@example.org"]],
+            leads: [["email"], ["jo@example.org"], ["kim@example.org"]],
+            tests: [["student_name", "score"], ["Kit", 69], ["Ali", 70], ["Sol", 92]],
+            shipments: [["order_id", "status"], [1, "open"], [2, "closed"], [3, "open"]],
+            employees: [
+                ["department", "salary"],
+                ["Design", 40000], ["Design", 60000], ["Design", 80000], ["Sales", 55000]
+            ],
+            results: [["student_name", "score"], ["Kit", 60], ["Ali", 75], ["Sol", 90]]
         };
 
         const levels = [
@@ -1200,6 +1226,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which keyword picks the columns to show?",
                         context: "The heroes table has id, hero_name and active. Show just the names.",
                         query: "_____ hero_name FROM heroes;",
+                        tables: { heroes: samples.heroes },
+                        result: [["hero_name"], ["ADA"], ["LUNA"], ["ASH"]],
                         choices: [
                             { text: "SELECT", correct: true },
                             { text: "GET", correct: false, feedback: "GET cannot start this query. Use SELECT followed by the column you want to see." },
@@ -1211,6 +1239,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which keyword tells SQL where to find the rows?",
                         context: "Read the hero_name column from the heroes table.",
                         query: "SELECT hero_name _____ heroes;",
+                        tables: { heroes: samples.heroes },
+                        result: [["hero_name"], ["ADA"], ["LUNA"], ["ASH"]],
                         choices: [
                             { text: "FROM", correct: true },
                             { text: "IN", correct: false, feedback: "IN tests membership in a list or query result. Use FROM to name the source table." },
@@ -1222,6 +1252,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you keep only active heroes?",
                         context: "In the heroes table, active is 1 for active heroes and 0 for everyone else.",
                         query: "SELECT hero_name\nFROM heroes\n_____ active = 1;",
+                        tables: { heroes: samples.heroes },
+                        result: [["hero_name"], ["ADA"], ["LUNA"]],
                         choices: [
                             { text: "WHERE", correct: true },
                             { text: "HAVING", correct: false, feedback: "HAVING filters groups. Use WHERE to check each hero’s active value before grouping." },
@@ -1243,7 +1275,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "Which expression counts all orders?",
                         context: "Count every row, even if an order has no amount yet.",
-                        query: "SELECT _____ FROM orders;",
+                        query: "SELECT _____ AS total FROM orders;",
+                        tables: { orders: samples.orders },
+                        result: [["total"], [5]],
                         choices: [
                             { text: "COUNT(*)", correct: true },
                             { text: "COUNT(amount)", correct: false, feedback: "COUNT(amount) skips orders with a NULL amount. COUNT(*) includes them too." },
@@ -1253,8 +1287,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     },
                     {
                         dialogue: "How do you count orders for each customer?",
-                        context: "A customer with six orders should appear once, with a count of 6.",
+                        context: "A customer with three orders should appear once, with a count of 3.",
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\n_____ customer_id;",
+                        tables: { orders: samples.orders },
+                        result: [["customer_id", "COUNT(*)"], [10, 2], [20, 3]],
                         choices: [
                             { text: "GROUP BY", correct: true },
                             { text: "ORDER BY", correct: false, feedback: "ORDER BY sorts the results. Use GROUP BY to give each customer a separate count." },
@@ -1264,19 +1300,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     },
                     {
                         dialogue: "Which clause filters groups after counting?",
-                        context: "Include customers with six orders and exclude those with five or fewer.",
-                        query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\n_____ COUNT(*) > 5;",
+                        context: "Include customers with three orders and exclude those with two or fewer.",
+                        query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\n_____ COUNT(*) > 2;",
+                        tables: { orders: samples.orders },
+                        result: [["customer_id", "COUNT(*)"], [20, 3]],
                         choices: [
                             { text: "HAVING", correct: true },
                             { text: "WHERE", correct: false, feedback: "WHERE runs before the groups exist. Use HAVING once each group has a count." },
                             { text: "ORDER BY", correct: false, feedback: "ORDER BY changes the order but keeps all groups. HAVING removes the small groups." }
                         ],
-                        explanation: "HAVING applies the test to each group’s count. A count of 5 fails the > 5 test."
+                        explanation: "HAVING applies the test to each group’s count. A count of 2 fails the > 2 test."
                     },
                     {
                         dialogue: "How do you put the busiest customer first?",
-                        context: "A customer with six orders should come before one with five.",
+                        context: "A customer with three orders should come before one with two.",
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\nORDER BY COUNT(*) _____;",
+                        tables: { orders: samples.orders },
+                        result: [["customer_id", "COUNT(*)"], [20, 3], [10, 2]],
                         choices: [
                             { text: "DESC", correct: true },
                             { text: "ASC", correct: false, feedback: "ASC puts the smallest counts first. Use DESC to start with the largest." },
@@ -1299,6 +1339,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you find members with missing email addresses?",
                         context: "Look for NULL in the email column, even when other details are filled in.",
                         query: "SELECT member_name\nFROM members\nWHERE email _____;",
+                        tables: { members: samples.members },
+                        result: [["member_name"], ["Sol"]],
                         choices: [
                             { text: "IS NULL", correct: true },
                             { text: "= NULL", correct: false, feedback: "Comparing a value to NULL with = gives an unknown result. IS NULL tests for a missing value." },
@@ -1310,6 +1352,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which join keeps every customer?",
                         context: "Mira has two orders. Leo has none. Show both customers, with a missing order ID for Leo.",
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name", "order_id"], ["Mira", 101], ["Mira", 102], ["Leo", null]],
                         choices: [
                             { text: "LEFT JOIN", correct: true },
                             { text: "INNER JOIN", correct: false, feedback: "INNER JOIN drops Leo because he has no order. LEFT JOIN keeps him with a NULL order ID." },
@@ -1321,6 +1365,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you show zero for a missing price?",
                         context: "Keep any recorded price. Only NULL prices should become zero.",
                         query: "SELECT product_name,\n       _____ AS display_price\nFROM products;",
+                        tables: { products: samples.products },
+                        result: [["product_name", "display_price"], ["Map", 9], ["Ring", 10], ["Bow", 20], ["Cape", 21], ["Key", 0]],
                         choices: [
                             { text: "COALESCE(price, 0)", correct: true },
                             { text: "NULLIF(price, 0)", correct: false, feedback: "NULLIF turns a zero price into NULL. COALESCE(price, 0) does the reverse for missing prices." },
@@ -1332,6 +1378,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you list each city once?",
                         context: "If three customers live in Lima, the result should still have just one Lima row.",
                         query: "SELECT _____ city\nFROM customers;",
+                        tables: { customers: samples.cities },
+                        result: [["city"], ["Lima"], ["Quito"]],
                         choices: [
                             { text: "DISTINCT", correct: true },
                             { text: "ALL", correct: false, feedback: "ALL keeps repeated cities. DISTINCT keeps only one copy of each result row." },
@@ -1354,6 +1402,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which join keeps only matching orders?",
                         context: "Show Mira twice for her two orders. Skip customers without orders and guest orders without customers.",
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name", "order_id"], ["Mira", 101], ["Mira", 102]],
                         choices: [
                             { text: "INNER JOIN", correct: true },
                             { text: "LEFT JOIN", correct: false, feedback: "LEFT JOIN adds a row for Leo with a NULL order ID. INNER JOIN skips him." },
@@ -1365,6 +1415,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you build one list of unique emails?",
                         context: "An address that appears in both customers and leads should appear just once.",
                         query: "SELECT email FROM customers\n_____\nSELECT email FROM leads;",
+                        tables: { customers: samples.contacts, leads: samples.leads },
+                        result: [["email"], ["jo@example.org"], ["kim@example.org"], ["mei@example.org"]],
                         choices: [
                             { text: "UNION", correct: true },
                             { text: "UNION ALL", correct: false, feedback: "UNION ALL keeps every copy of a shared email. UNION keeps one copy." },
@@ -1376,6 +1428,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which expression gives each score a label?",
                         context: "Use ‘pass’ for scores of 70 or higher and ‘retry’ for lower scores.",
                         query: "SELECT student_name,\n  _____ WHEN score >= 70 THEN 'pass'\n       ELSE 'retry'\n  END AS result\nFROM tests;",
+                        tables: { tests: samples.tests },
+                        result: [["student_name", "result"], ["Kit", "retry"], ["Ali", "pass"], ["Sol", "pass"]],
                         choices: [
                             { text: "CASE", correct: true },
                             { text: "IF", correct: false, feedback: "This WHEN … THEN … ELSE … END expression starts with CASE. IF uses different syntax where available." },
@@ -1387,6 +1441,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you check for at least one order?",
                         context: "Show each customer once, even if they placed several orders.",
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name"], ["Mira"]],
                         choices: [
                             { text: "EXISTS", correct: true },
                             { text: "NOT EXISTS", correct: false, feedback: "NOT EXISTS finds customers without orders. EXISTS keeps those with at least one match." },
@@ -1398,6 +1454,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which keyword starts a common table expression?",
                         context: "Name the set of open orders recent_orders for use in the final query.",
                         query: "_____ recent_orders AS (\n  SELECT order_id FROM orders\n  WHERE status = 'open'\n)\nSELECT * FROM recent_orders;",
+                        tables: { orders: samples.shipments },
+                        result: [["order_id"], [1], [3]],
                         choices: [
                             { text: "WITH", correct: true },
                             { text: "TEMP", correct: false, feedback: "TEMP alone cannot name a query result. WITH defines recent_orders for this statement." },
@@ -1419,7 +1477,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     {
                         dialogue: "How do you find the highest salary in each department?",
                         context: "For salaries of 40,000, 60,000 and 80,000, return 80,000.",
-                        query: "SELECT department, _____(salary)\nFROM employees\nGROUP BY department;",
+                        query: "SELECT department,\n       _____(salary) AS top_salary\nFROM employees\nGROUP BY department;",
+                        tables: { employees: samples.employees },
+                        result: [["department", "top_salary"], ["Design", 80000], ["Sales", 55000]],
                         choices: [
                             { text: "MAX", correct: true },
                             { text: "SUM", correct: false, feedback: "SUM adds the salaries together. MAX picks the largest individual salary." },
@@ -1431,6 +1491,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which function sets the cutoff for above-average scores?",
                         context: "With scores of 60, 75 and 90, only the student who scored 90 should qualify.",
                         query: "SELECT student_name\nFROM results\nWHERE score > (\n  SELECT _____(score) FROM results\n);",
+                        tables: { results: samples.results },
+                        result: [["student_name"], ["Sol"]],
                         choices: [
                             { text: "AVG", correct: true },
                             { text: "MAX", correct: false, feedback: "No score can exceed the maximum. AVG gives the mean, so scores above it can qualify." },
@@ -1442,6 +1504,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which condition includes both ends of a range?",
                         context: "Keep prices from 10 through 20. Both 10 and 20 should qualify.",
                         query: "SELECT product_name\nFROM products\nWHERE price _____ 10 AND 20;",
+                        tables: { products: samples.products },
+                        result: [["product_name"], ["Ring"], ["Bow"]],
                         choices: [
                             { text: "BETWEEN", correct: true },
                             { text: "NOT BETWEEN", correct: false, feedback: "NOT BETWEEN selects prices outside the range. BETWEEN includes both endpoints and everything inside." },
@@ -1453,6 +1517,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "Which pattern matches names starting with A?",
                         context: "Keep ADA and ASH, but skip LUNA. In a LIKE pattern, % can match any sequence of characters.",
                         query: "SELECT hero_name\nFROM heroes\nWHERE hero_name LIKE _____;",
+                        tables: { heroes: samples.heroes },
+                        result: [["hero_name"], ["ADA"], ["ASH"]],
                         choices: [
                             { text: "'A%'", correct: true },
                             { text: "'%A'", correct: false, feedback: "With % first, the name must end in A. Move % after A to match names starting with A." },
@@ -1464,6 +1530,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         dialogue: "How do you find customers with no orders?",
                         context: "Keep Leo only if the inner query finds no order with his customer ID.",
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name"], ["Leo"]],
                         choices: [
                             { text: "NOT EXISTS", correct: true },
                             { text: "EXISTS", correct: false, feedback: "EXISTS keeps customers who placed orders. NOT EXISTS keeps those whose subquery is empty." },
@@ -1500,6 +1568,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         validateQuestionBank();
+    </script>
+    <script>
+        let playerHP = 100;
+        let playerMaxHP = 100;
+        let bossHP = 100;
+        let bossMaxHP = 100;
+        let questStep = 0;
+        let currentLevel = 0;
+        let currentChoices = [];
+        let pendingAction = null;
+        const actionLabels = {
+            next: "Next question",
+            retry: "Try again",
+            victory: "See results",
+            defeat: "See results"
+        };
 
         function shuffleChoices(choices) {
             const shuffled = choices.map(choice => ({ ...choice }));
