@@ -14,6 +14,8 @@ Pick a boss. Each turn gives you a goal and a query with a piece missing. Choose
 
 Choose **Classic** for 21 questions or **Advanced** for 15 more. Each set has five bosses, and you can start anywhere. In either set, a single mistake against the Schema Star ends the run.
 
+Use the music note at the bottom of the screen to play or pause *Night Watch*, the game’s original soundtrack. The speaker turns battle sounds on or off. Both start off.
+
 ## Try a turn
 
 The `heroes` table has three columns, `id`, `hero_name`, and `active`. Active heroes have an `active` value of `1`. Which keyword filters the results to active heroes?

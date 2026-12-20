@@ -809,7 +809,7 @@
         }
 
         footer button { color: var(--lavender); }
-        #sound-toggle {
+        #sound-toggle, #music-toggle {
             display: grid;
             place-items: center;
             height: var(--footer-height);
@@ -817,11 +817,12 @@
             padding: 0;
             border-radius: 4px;
         }
-        #sound-toggle[aria-pressed="true"] { color: var(--gold); }
+        #sound-toggle[aria-pressed="true"], #music-toggle[aria-pressed="true"] { color: var(--gold); }
+        #music-toggle[aria-pressed="true"] { background: var(--tile); }
         #sound-toggle[aria-pressed="true"] .muted,
         #sound-toggle[aria-pressed="false"] .audible { display: none; }
-        #sound-toggle:hover { background: var(--tile); }
-        @media (max-width: 370px) {
+        #sound-toggle:hover, #music-toggle:hover { background: var(--tile); }
+        @media (max-width: 430px) {
             footer { font-size: 11px; }
             footer a, footer button { padding-inline: 5px; }
         }
@@ -966,8 +967,13 @@
         #practice-feedback { color: var(--gold); }
         #practice-feedback.solved { color: #72dfac; }
 
-        @media (max-width: 305px) {
+        @media (max-width: 350px) {
             footer a, footer button { padding-inline: 3px; }
+            #sound-toggle, #music-toggle { width: 36px; }
+        }
+        @media (max-width: 310px) {
+            footer { font-size: 10px; }
+            footer span { display: none; }
         }
 
         @media (max-width: 319px) {
@@ -2129,6 +2135,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             if (!soundContext || soundContext.state === "closed") return;
             const start = soundContext.currentTime;
             const notes = cues[action];
+            duckMusic(notes.length * .095);
             notes.forEach((frequency, index) => {
                 const at = start + index * 0.095;
                 const end = at + (index === notes.length - 1 ? 0.18 : 0.09);
@@ -2663,6 +2670,8 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
             <h3>In battle</h3>
             <p>A mistake costs one health segment. Try again if you have health left. On your <strong>last life</strong>, one mistake ends the battle.</p>
             <p>Use <strong>View example</strong> to see the tables and target result. After you answer, the green highlight shows what fits the blank.</p>
+            <h3>Music and effects</h3>
+            <p>Use the music note to play or pause <strong>Night Watch</strong>. The speaker controls battle sounds separately. Both start off.</p>
             <h3>Keyboard controls</h3>
             <p>Use the arrow keys to move between choices or press <strong>1</strong>, <strong>2</strong> or <strong>3</strong> to answer. Press <strong>Enter</strong> to continue and <strong>Esc</strong> to close a dialog.</p>
             <h3>Your progress</h3>
@@ -2671,7 +2680,12 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
     </dialog>
 
     <footer>
-        <button type="button" id="sound-toggle" aria-pressed="false" aria-label="Sound effects" title="Turn sound on" hidden>
+        <button type="button" id="music-toggle" aria-pressed="false" aria-label="Background music, Night Watch" title="Play Night Watch" hidden>
+            <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
+                <path d="M5 3h4V2h5v10h-1v1h-3v-1H9v-2h1V9h2V5H9v1H7v7H6v1H3v-1H2v-2h1v-1h2Z"/>
+            </svg>
+        </button>
+        <button type="button" id="sound-toggle" aria-pressed="false" aria-label="Sound effects" title="Turn effects on" hidden>
             <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
                 <path d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1Z"/>
                 <path class="muted" d="M10 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z"/>
@@ -2741,6 +2755,200 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
         </div>
     </dialog>
 
+    <script id="night-watch">
+        // Night Watch · E minor · 96 BPM · 32 bars. Times are sixteenths.
+        const musicStep = 60 / 96 / 4;
+        const musicDuration = 32 * 16 * musicStep;
+
+        function nightWatchScore() {
+            const score = [];
+            const chords = {
+                Em:  "E2 B2 G3 B3 D4 F#4", C:  "C2 G2 G3 B3 D4 E4",
+                G:   "G2 D3 G3 B3 D4 A4", D:  "D2 A2 A3 D4 E4 F#4",
+                Am:  "A2 E3 G3 C4 E4 A4", B7: "B1 F#2 A3 B3 D#4 F#4",
+                DF:  "F#2 A2 A3 D4 F#4 A4", Bm: "B1 F#2 A3 B3 D4 F#4",
+                GB:  "B1 G2 G3 B3 D4 G4", Fh: "F#2 C3 A3 C4 E4 F#4",
+                D7:  "D2 A2 F#3 C4 D4 A4"
+            };
+            const form = [
+                "Em C G D Em C Am B7",
+                "Em C G D Em C Am D7",
+                "G DF Em Bm C GB Am D",
+                "C D Bm Em Am C Fh B7"
+            ].join(" ").split(" ");
+
+            // Each phrase leaves room for the arpeggio to answer the lead.
+            // A dash sustains the previous note. Dots are rests.
+            const theme = [
+                ". . B4 - E5 - - D5 - - B4 - . G4 A4 -",
+                "G4 - - - E4 - . . . . . . D4 E4 G4 -",
+                "B4 - - A4 - - G4 - D5 - - - . B4 A4 -",
+                "F#4 - - - . . . . . . A4 - B4 - D5 -"
+            ];
+            const melody = [
+                ...theme,
+                "E5 - - - B4 - . G4 - - F#4 - G4 - B4 -",
+                "D5 - - - . . E5 - - - . . . . . .",
+                ". . C5 - B4 - A4 - E4 - - - G4 - A4 -",
+                "F#4 - - - . D#4 F#4 - B4 - - - . . . .",
+
+                ...theme,
+                "E5 - - - . . D5 - B4 - G4 - B4 - D5 -",
+                "G5 - - - E5 - - - . . . . . . . .",
+                "E5 - D5 - C5 - - A4 - - . . B4 - C5 -",
+                "A4 - - - . . F#4 - . . . . D4 - F#4 -",
+
+                "G4 - - - . . . . D4 - - - . . . .",
+                ". . . . A4 - - - . . . . F#4 - - -",
+                "B4 - - - - - . . . . . . . . . .",
+                ". . . . . . . . A4 - . . F#4 - . .",
+                "E4 - - - . . G4 - - - . . . . . .",
+                "D4 - - - . . B3 - - - . . . . . .",
+                ". . C4 - E4 - . . A4 - - - G4 - E4 -",
+                "F#4 - - - - - . . . . . . A4 - B4 -",
+
+                "E5 - - D5 - - B4 - G4 - - - . . E4 -",
+                "F#4 - - - A4 - D5 - - - . . . . . .",
+                ". . B4 - D5 - - F#5 - - D5 - . . B4 -",
+                "G5 - - - E5 - - - . . B4 - . . . .",
+                "C5 - - B4 - - A4 - E4 - . . G4 - A4 -",
+                "G4 - - - . . E4 - . . . . . . . .",
+                ". . A4 - C5 - - - E5 - - - C5 - A4 -",
+                "F#4 - - - D#4 - . . B3 - - - . . . ."
+            ];
+
+            form.forEach((name, bar) => {
+                const [root, fifth, ...keys] = chords[name].split(" ");
+                const quiet = bar >= 16 && bar < 24;
+                const at = (beat, voice, note, length, velocity, pan = 0) =>
+                    score.push({ voice, note, tick: bar * 16 + beat, length, velocity, pan });
+
+                const line = melody[bar].split(" ");
+                line.forEach((note, i) => {
+                    if (note === "." || note === "-") return;
+                    let length = 1;
+                    while (line[i + length] === "-") length++;
+                    at(i, "lead", note, length, (length === 1 ? .68 : .93), -.08);
+                });
+
+                keys.forEach((note, i) => at(0, "pad", note, 15, i === 3 ? .48 : .76, i % 2 ? .38 : -.38));
+                at(0, "bass", root, quiet ? 10 : 5, .95);
+                if (!quiet) at(6, "bass", fifth, 1.6, .54);
+                at(quiet ? 12 : 8, "bass", bar % 2 ? fifth : root, 3.5, .72);
+                if (!quiet && bar % 4 !== 3) at(13, "bass", root, 2, .5);
+
+                const pattern = quiet ? [0, 1, 2, 1, 3, 2, 1, 2] : [0, 2, 1, 3, 2, 1, 0, 2];
+                pattern.forEach((key, i) => {
+                    if (!quiet && (i === 0 || (i === 4 && bar % 2 === 0))) return;
+                    if ((bar === 31 || bar === 15) && i > 5) return;
+                    at(i * 2, "pluck", keys[key], 2, quiet ? .88 : i % 2 ? .53 : .4, i % 2 ? .42 : -.34);
+                });
+
+                // A higher answering phrase the second time through the theme.
+                if (bar === 9 || bar === 13) {
+                    at(9, "pluck", "G5", 2, .38, .32);
+                    at(12, "pluck", "E5", 2, .48, .24);
+                    at(14, "pluck", "D5", 2, .41, .12);
+                }
+                if (quiet && bar % 2 === 0) {
+                    at(3, "pluck", keys[2], 2, .42, -.52);
+                    at(11, "pluck", keys[3], 2, .38, .52);
+                }
+
+                if (bar >= 4 && !quiet && bar !== 31) {
+                    at(0, "kick", "C2", 1, .9);
+                    at(bar % 4 === 2 ? 7 : 8, "kick", "C2", 1, .7);
+                    for (const i of [4, 12]) at(i, "rim", "D2", 1, .72);
+                }
+                if (bar >= 2 && !quiet && bar !== 31) {
+                    for (const i of [2, 6, 10, 14]) at(i, "hat", "F#2", 1, i === 6 ? .54 : .33, .24);
+                    if (bar % 4 === 3) at(15, "hat", "F#2", 1, .27, -.24);
+                }
+            });
+            return score;
+        }
+
+        function noteNumber(note) {
+            const offset = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+            return 12 * (Number(note.at(-1)) + 1) + offset[note[0]] + Number(note.includes("#"));
+        }
+
+        // Render once. Wrap tails and echoes into bar one so the loop has no seam.
+        async function renderNightWatch(buffer) {
+            const rate = buffer.sampleRate;
+            const left = buffer.getChannelData(0);
+            const right = buffer.getChannelData(1);
+            const cache = new Map();
+            const tau = 2 * Math.PI;
+            const sin = Math.sin;
+
+            function synth(voice, note, length) {
+                const frequency = 440 * 2 ** ((noteNumber(note) - 69) / 12);
+                const hold = musicStep * length * .92;
+                const release = { lead: .14, bass: .07, pad: .48, pluck: .37, kick: .1, rim: .06, hat: .01 }[voice];
+                const samples = new Float32Array(Math.ceil((hold + release) * rate));
+                let seed = 59, previous = 0;
+                for (let i = 0; i < samples.length; i++) {
+                    const t = i / rate;
+                    const x = t * frequency * tau;
+                    const tail = Math.min(1, (hold + release - t) / release);
+                    const gate = Math.min(1, t / .006) * tail * tail;
+                    if (voice === "lead") {
+                        const phase = x + .08 * sin(t * tau * 5) * Math.min(1, t * 3);
+                        const pulse = sin(phase) + .18 * sin(phase * 2) + .23 * sin(phase * 3) + .065 * sin(phase * 5);
+                        samples[i] = .17 * pulse * gate * (.52 + .48 * Math.exp(-6 * t));
+                    } else if (voice === "bass") {
+                        samples[i] = .205 * gate * Math.exp(-1.6 * t) * (sin(x) + .34 * sin(2 * x) + .14 * sin(3 * x));
+                    } else if (voice === "pad") {
+                        samples[i] = .036 * gate * Math.min(1, t / .22) * (sin(x) + .52 * sin(x * 1.003) + .17 * sin(2 * x));
+                    } else if (voice === "pluck") {
+                        const bell = sin(x) + Math.exp(-12 * t) * (.58 * sin(2 * x) + .28 * sin(4.01 * x));
+                        samples[i] = .15 * gate * bell * Math.exp(-7 * t);
+                    } else if (voice === "kick") {
+                        samples[i] = .27 * gate * sin(tau * (53 * t + 2.4 * (1 - Math.exp(-45 * t)))) * Math.exp(-18 * t);
+                    } else {
+                        seed = seed * 16807 % 2147483647;
+                        const noise = seed / 1073741824 - 1;
+                        const hiss = noise - previous;
+                        previous = noise;
+                        samples[i] = voice === "hat"
+                            ? .056 * hiss * Math.exp(-55 * t)
+                            : .09 * (sin(215 * tau * t) + .6 * noise) * gate * Math.exp(-27 * t);
+                    }
+                }
+                return samples;
+            }
+
+            let sliceStart = performance.now();
+            for (const { voice, note, tick, length, velocity, pan } of nightWatchScore()) {
+                // Yield periodically so slower phones can still respond while rendering.
+                if (performance.now() - sliceStart > 12) {
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                    sliceStart = performance.now();
+                }
+                const key = voice + note + ":" + length;
+                if (!cache.has(key)) cache.set(key, synth(voice, note, length));
+                const wave = cache.get(key);
+                function mix(delay, gain, position) {
+                    const start = Math.round((tick + delay) * musicStep * rate);
+                    const l = gain * velocity * Math.sqrt((1 - position) / 2);
+                    const r = gain * velocity * Math.sqrt((1 + position) / 2);
+                    for (let i = 0; i < wave.length; i++) {
+                        const frame = (start + i) % buffer.length;
+                        left[frame] += wave[i] * l;
+                        right[frame] += wave[i] * r;
+                    }
+                }
+                mix(0, 1, pan);
+                if (voice === "lead" || voice === "pluck") {
+                    mix(.23, .13, -.64);
+                    mix(3, .24, .62);
+                    mix(6, .11, -.52);
+                    mix(9, .052, .38);
+                }
+            }
+        }
+    </script>
     <script>
         document.getElementById("example").addEventListener("keydown", event => {
             if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -2749,6 +2957,81 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
             if (event.key === "ArrowLeft") previous.click();
             if (event.key === "ArrowRight") document.getElementById("review-next").click();
         });
+
+        // Music and effects can be enabled independently. Suspending the music
+        // context pauses the loop at the current sample, even across a tab switch.
+        const musicToggle = document.getElementById("music-toggle");
+        musicToggle.hidden = !window.AudioContext;
+        const musicVolume = .13;
+        let musicContext;
+        let musicGain;
+        let pauseMusicTimer;
+
+        async function startMusic(context) {
+            const rate = 24000;
+            const buffer = context.createBuffer(2, musicDuration * rate, rate);
+            await renderNightWatch(buffer);
+            const source = context.createBufferSource();
+            source.buffer = buffer;
+            source.loop = true;
+            musicGain = context.createGain();
+            musicGain.gain.setValueAtTime(0, context.currentTime);
+            musicGain.gain.linearRampToValueAtTime(musicVolume, context.currentTime + .12);
+            source.connect(musicGain).connect(context.destination);
+            source.start();
+        }
+
+        function musicUnavailable() {
+            musicToggle.hidden = true;
+            if (musicContext && musicContext.state !== "closed") musicContext.close();
+            musicContext = null;
+            musicGain = null;
+        }
+
+        function syncMusic() {
+            if (!musicContext) return;
+            clearTimeout(pauseMusicTimer);
+            const enabled = musicToggle.getAttribute("aria-pressed") === "true";
+            if (document.hidden) {
+                musicContext.suspend().catch(musicUnavailable);
+                return;
+            }
+            if (musicGain) {
+                const now = musicContext.currentTime;
+                musicGain.gain.cancelScheduledValues(now);
+                musicGain.gain.setTargetAtTime(enabled ? musicVolume : 0, now, .012);
+            }
+            if (enabled) {
+                musicContext.resume().catch(musicUnavailable);
+            } else {
+                pauseMusicTimer = setTimeout(() => musicContext?.suspend().catch(musicUnavailable), 80);
+            }
+        }
+
+        function duckMusic(duration) {
+            if (!musicGain || musicContext.state !== "running" || musicToggle.getAttribute("aria-pressed") !== "true") return;
+            const now = musicContext.currentTime;
+            musicGain.gain.cancelScheduledValues(now);
+            musicGain.gain.setTargetAtTime(musicVolume * .46, now, .012);
+            musicGain.gain.setTargetAtTime(musicVolume, now + duration, .12);
+        }
+
+        musicToggle.addEventListener("click", () => {
+            const enabled = musicToggle.getAttribute("aria-pressed") !== "true";
+            musicToggle.setAttribute("aria-pressed", enabled);
+            musicToggle.title = enabled ? "Pause Night Watch" : "Play Night Watch";
+            if (!musicContext) {
+                try {
+                    musicContext = new AudioContext();
+                    startMusic(musicContext).catch(musicUnavailable);
+                } catch {
+                    musicUnavailable();
+                    return;
+                }
+            }
+            syncMusic();
+        });
+        document.addEventListener("visibilitychange", syncMusic);
 
         const soundToggle = document.getElementById("sound-toggle");
         soundToggle.hidden = !window.AudioContext;
@@ -2773,7 +3056,7 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
                 }
             }
             soundToggle.setAttribute("aria-pressed", soundContext !== null);
-            soundToggle.title = soundContext ? "Turn sound off" : "Turn sound on";
+            soundToggle.title = soundContext ? "Turn effects off" : "Turn effects on";
         });
 
         const help = document.getElementById("how-to-play");
