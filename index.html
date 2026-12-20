@@ -570,10 +570,8 @@
 
         .end-screen {
             --accent: var(--gold);
-            display: none;
-            position: absolute;
-            inset: 0;
-            z-index: 10;
+            display: flex;
+            height: 100%;
             align-items: center;
             flex-direction: column;
             background: #211a40;
@@ -627,6 +625,37 @@
             min-height: clamp(46px, 8dvh, 60px);
             color: var(--cream);
             font: normal clamp(26px, 7vw, 32px)/1 var(--pixel);
+        }
+
+        .end-heading, .end-actions {
+            display: flex;
+            flex: none;
+            flex-direction: column;
+            gap: clamp(10px, 2dvh, 18px);
+            align-items: center;
+        }
+
+        .end-actions { width: min(100%, 300px); }
+
+        .end-action.primary {
+            background: var(--gold);
+            border-color: #ffe0aa;
+            color: #211a40;
+        }
+
+        .end-action.primary:is(:hover, :focus-visible) { background: #ffd28e; }
+        .end-action .portrait {
+            margin: 0;
+            width: 32px;
+            height: 32px;
+            background-size: cover;
+        }
+
+        @media (min-width: 480px) and (max-height: 500px) {
+            #game-container:has(.end-screen:not([hidden])) { width: min(740px, 100%); }
+            .end-screen { flex-direction: row; }
+            .end-heading, .end-actions { flex: 1; min-width: 0; }
+            .end-action { padding-inline: 5px; gap: 7px; font-size: 24px; }
         }
 
         /* Dialogs and site notices */
@@ -1076,10 +1105,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </head>
 <body>
-    <div id="game-container">
+    <main id="game-container">
         <!-- Main Menu -->
         <div id="main-menu">
-            <div class="menu-title">SQL <span>HERO</span></div>
+            <h1 class="menu-title">SQL <span>HERO</span></h1>
             <div class="menu-subtitle">Choose Your Challenge</div>
             <div class="level-buttons">
                 <button class="level-button" onclick="startLevel(0)" aria-label="SQL Hero, basic SELECT queries, difficulty 1 of 5">
@@ -1201,38 +1230,50 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             </div>
         </div>
 
-        <div id="victory-screen" class="end-screen" role="dialog" aria-modal="true" aria-labelledby="victory-title" aria-describedby="victory-summary">
-            <div class="end-emblem" aria-hidden="true">
-                <svg viewBox="0 0 12 18">
-                    <path id="laurel" d="M5 0h2v3H5v2H3V2h2zM1 4h2v3h1V6h2V5h2v3H6v1H3v2h2v-1h3v2H6v1H4v1h3v-1h3v2H8v1h4v2H9v-1H6v-1H4v-2H2v-2H1v-2H0V8h2V7H1z"/>
-                </svg>
-                <span class="portrait" id="victory-hero"></span>
-                <svg viewBox="0 0 12 18"><use href="#laurel"/></svg>
+        <section id="victory-screen" class="end-screen" aria-labelledby="victory-title" hidden>
+            <div class="end-heading">
+                <div class="end-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 12 18">
+                        <path id="laurel" d="M5 0h2v3H5v2H3V2h2zM1 4h2v3h1V6h2V5h2v3H6v1H3v2h2v-1h3v2H6v1H4v1h3v-1h3v2H8v1h4v2H9v-1H6v-1H4v-2H2v-2H1v-2H0V8h2V7H1z"/>
+                    </svg>
+                    <span class="portrait" id="victory-hero"></span>
+                    <svg viewBox="0 0 12 18"><use href="#laurel"/></svg>
+                </div>
+                <div>
+                    <h2 id="victory-title">Victory<span>!</span></h2>
+                    <p id="victory-summary"></p>
+                </div>
             </div>
-            <div>
-                <h2 id="victory-title">Victory<span>!</span></h2>
-                <p id="victory-summary"></p>
+            <div class="end-actions">
+                <button class="end-action primary" id="next-level" onclick="startLevel(currentLevel + 1)">
+                    <span class="portrait" id="next-boss" aria-hidden="true"></span>
+                    <span id="next-label"></span>
+                </button>
+                <button class="end-action" id="victory-menu" onclick="returnToMenu()">Return to menu</button>
+                <button class="end-action" onclick="restartLevel()">Play level again</button>
             </div>
-            <button class="end-action" onclick="returnToMenu()">Return to menu</button>
-            <button class="end-action" onclick="restartLevel()">Play level again</button>
-        </div>
+        </section>
 
-        <div id="defeat-screen" class="end-screen" role="dialog" aria-modal="true" aria-labelledby="defeat-title" aria-describedby="defeat-summary">
-            <div class="end-emblem" aria-hidden="true">
-                <svg viewBox="0 0 12 18">
-                    <path id="bolt" d="M2 2h5v2h1v2h1v2h1v2H7v2h1v2h1v2H7v-1H6v-1H5v-1H4v-1H3v-1H2v-1H1V8h4V6H4V4H2Z"/>
-                </svg>
-                <span class="portrait" id="defeat-boss"></span>
-                <svg viewBox="0 0 12 18"><use href="#bolt"/></svg>
+        <section id="defeat-screen" class="end-screen" aria-labelledby="defeat-title" hidden>
+            <div class="end-heading">
+                <div class="end-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 12 18">
+                        <path id="bolt" d="M2 2h5v2h1v2h1v2h1v2H7v2h1v2h1v2H7v-1H6v-1H5v-1H4v-1H3v-1H2v-1H1V8h4V6H4V4H2Z"/>
+                    </svg>
+                    <span class="portrait" id="defeat-boss"></span>
+                    <svg viewBox="0 0 12 18"><use href="#bolt"/></svg>
+                </div>
+                <div>
+                    <h2 id="defeat-title">Defeat<span>!</span></h2>
+                    <p id="defeat-summary"></p>
+                </div>
             </div>
-            <div>
-                <h2 id="defeat-title">Defeat<span>!</span></h2>
-                <p id="defeat-summary"></p>
+            <div class="end-actions">
+                <button class="end-action primary" onclick="restartLevel()">Retry level</button>
+                <button class="end-action" onclick="returnToMenu()">Return to menu</button>
             </div>
-            <button class="end-action" onclick="returnToMenu()">Return to menu</button>
-            <button class="end-action" onclick="restartLevel()">Retry level</button>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <script id="question-bank">
         // The first row contains column names. Examples use the same tables as the SQL tests.
@@ -1658,6 +1699,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             return shuffled;
         }
 
+        function showScreen(id) {
+            for (const screen of document.getElementById("game-container").children) {
+                screen.hidden = screen.id !== id;
+            }
+        }
+
         function startLevel(levelIndex) {
             clearDamage();
             currentLevel = levelIndex;
@@ -1674,12 +1721,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             document.getElementById("boss-name").textContent = level.bossName;
             document.getElementById("boss-sprite").dataset.boss = level.bossSprite;
 
-            document.getElementById("main-menu").style.display = "none";
-            document.getElementById("battle-screen").hidden = false;
-            document.getElementById("battle-screen").inert = false;
-            document.getElementById("victory-screen").style.display = "none";
-            document.getElementById("defeat-screen").style.display = "none";
-
+            showScreen("battle-screen");
             setHitWidth("player-health", playerMaxHP, level.mistakeLimit);
             setHitWidth("boss-health", bossMaxHP, level.quests.length);
             updateHealth();
@@ -1687,11 +1729,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function returnToMenu() {
-            document.getElementById("main-menu").style.display = "flex";
-            document.getElementById("battle-screen").hidden = true;
-            document.getElementById("battle-screen").inert = false;
-            document.getElementById("victory-screen").style.display = "none";
-            document.getElementById("defeat-screen").style.display = "none";
+            showScreen("main-menu");
             pendingAction = null;
 
             document.querySelectorAll(".level-button")[currentLevel].focus();
@@ -1954,18 +1992,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         function showEndScreen(screenId) {
             const screen = document.getElementById(screenId);
-            document.getElementById("battle-screen").inert = true;
-            screen.style.display = "flex";
-            requestAnimationFrame(() => {
-                const firstButton = screen.querySelector("button");
-                if (firstButton) firstButton.focus();
-            });
+            showScreen(screenId);
+            screen.scrollTop = 0;
+            const primary = screen.querySelector(".primary:not([hidden])");
+            primary.setAttribute("aria-describedby", screen.querySelector("p").id);
+            primary.focus({ preventScroll: true });
         }
 
         function victory() {
             const level = levels[currentLevel];
             document.getElementById("victory-hero").dataset.hero = level.playerSprite;
             document.getElementById("victory-summary").textContent = "You defeated " + level.bossName + "!";
+            const next = levels[currentLevel + 1];
+            document.getElementById("next-level").hidden = !next;
+            document.getElementById("victory-menu").classList.toggle("primary", !next);
+            if (next) {
+                document.getElementById("next-boss").dataset.boss = next.bossSprite;
+                document.getElementById("next-label").textContent = "Face " + next.bossName;
+            }
             showEndScreen("victory-screen");
         }
 
