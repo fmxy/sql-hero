@@ -733,23 +733,30 @@
             font-size: 12px;
         }
 
-        footer a {
-            padding: 0 14px;
+        footer a, footer button {
+            padding: 0 clamp(6px, 2.8vw, 14px);
+            border: 0;
+            background: none;
+            font: inherit;
+            cursor: pointer;
             line-height: var(--footer-height);
             color: inherit;
             text-decoration: none;
         }
 
-        footer a:hover, #notice a {
+        footer button { color: var(--lavender); }
+        footer :is(a, button):hover, #notice a {
             color: var(--gold);
             text-decoration: underline;
             text-underline-offset: 3px;
         }
 
-        footer a:focus-visible, .game-dialog :focus-visible {
+        footer :is(a, button):focus-visible, .game-dialog :focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
         }
+
+        footer :focus-visible { outline-offset: -2px; }
 
         .game-dialog {
             --inset: clamp(14px, 4vw, 24px);
@@ -863,13 +870,25 @@
         }
 
         #notice address strong { color: var(--cream); }
-        #notice h3 {
+        #notice h3, #how-to-play h3 {
             margin: 18px 0 4px;
             color: var(--cream);
             font: normal 25px/1.1 var(--pixel);
         }
 
         #notice p + p { margin-top: 0.75em; }
+
+        #how-to-play strong { color: var(--cream); }
+        #how-to-play .sql-preview { font-size: clamp(12px, 3.3vw, 15px); }
+        #practice-choices { display: flex; gap: 8px; margin-block: 8px 12px; }
+        #practice-choices button { flex: 1; font: bold 20px/1 monospace; }
+        #practice-choices button[aria-pressed="true"] { background: var(--cream); border-color: var(--cream); }
+        #practice-feedback { color: var(--gold); }
+        #practice-feedback.solved { color: #72dfac; }
+
+        @media (max-width: 319px) {
+            footer { font-size: 11px; }
+        }
 
         @media (max-width: 319px) {
             #notice h2 { flex-basis: 100%; }
@@ -2054,7 +2073,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             if (!onLevel && !event.target.closest("#question-panel, .choice-button")) return;
             if (!onLevel && pendingAction) return;
 
-            const buttons = [...document.querySelectorAll(onLevel ? ".level-button" : ".choice-button")];
+            const selector = onLevel ? ".level-button" : ".choice-button";
+            navigateButtons(event, [...document.querySelectorAll(selector)]);
+        });
+
+        function navigateButtons(event, buttons) {
             const shortcut = buttons.find(button => button.getAttribute("aria-keyshortcuts") === event.key);
             if (shortcut) {
                 event.preventDefault();
@@ -2069,7 +2092,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             const index = buttons.indexOf(event.target);
             const next = index === -1 ? (forward ? 0 : -1) : index + (forward ? 1 : -1);
             buttons[(next + buttons.length) % buttons.length].focus();
-        });
+        }
 
         function makeChoice(choiceIndex) {
             if (pendingAction) return;
@@ -2218,13 +2241,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
     </dialog>
 
-    <!-- Site notices share one dialog so a visit never reloads the game. -->
+    <dialog id="how-to-play" class="game-dialog" aria-labelledby="help-title">
+        <header>
+            <h2 id="help-title">How to play</h2>
+            <button type="button" aria-label="Close help" onclick="this.closest('dialog').close()" autofocus>×</button>
+        </header>
+        <div class="dialog-body" tabindex="0">
+            <p>Pick a boss and fill the gold blank in each SQL query. Every correct answer takes one segment off the boss’s health bar.</p>
+            <h3>Try a practice turn</h3>
+            <p>Which symbol keeps items that cost less than 10 coins?</p>
+            <pre class="sql-preview"><code>SELECT item FROM shop
+WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code></pre>
+            <div id="practice-choices" role="group" aria-label="Practice answers">
+                <button type="button" aria-label="Less than" aria-keyshortcuts="1" aria-pressed="false">&lt;</button>
+                <button type="button" aria-label="Equal to" aria-keyshortcuts="2" aria-pressed="false">=</button>
+                <button type="button" aria-label="Greater than" aria-keyshortcuts="3" aria-pressed="false">&gt;</button>
+            </div>
+            <p id="practice-feedback" role="status">Practice here without losing any health.</p>
+            <h3>In battle</h3>
+            <p>A mistake costs one health segment. Try again if you have health left. On your <strong>last life</strong>, one mistake ends the battle.</p>
+            <p>Use <strong>View example</strong> to see the tables and target result. After you answer, the green highlight shows what fits the blank.</p>
+            <h3>Keyboard controls</h3>
+            <p>Use the arrow keys to move between choices or press <strong>1</strong>, <strong>2</strong> or <strong>3</strong> to answer. Press <strong>Enter</strong> to continue and <strong>Esc</strong> to close a dialog.</p>
+            <h3>Your progress</h3>
+            <p>A check marks a win. Earn a crown by winning without a mistake. Reloading or closing this tab resets your progress.</p>
+        </div>
+    </dialog>
+
     <footer>
+        <button id="open-help" type="button" aria-haspopup="dialog">How to play</button>
+        <span aria-hidden="true">·</span>
         <a href="#legal" aria-haspopup="dialog" title="Impressum">Legal Notice</a>
         <span aria-hidden="true">·</span>
         <a href="#privacy" aria-haspopup="dialog" title="Datenschutz">Privacy</a>
     </footer>
 
+    <!-- Site notices share one dialog so a visit never reloads the game. -->
     <dialog id="notice" class="game-dialog" aria-labelledby="notice-title">
         <header>
             <h2 id="notice-title"></h2>
@@ -2288,6 +2340,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             if (event.key === "ArrowLeft") previous.click();
             if (event.key === "ArrowRight") document.getElementById("review-next").click();
         });
+
+        const help = document.getElementById("how-to-play");
+        const practiceOptions = [...help.querySelectorAll("#practice-choices button")];
+        document.getElementById("practice-choices").addEventListener("keydown", event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+            navigateButtons(event, practiceOptions);
+        });
+        const practiceBlank = document.getElementById("practice-blank");
+        const practiceFeedback = document.getElementById("practice-feedback");
+        const practicePrompt = practiceFeedback.textContent;
+        document.getElementById("open-help").addEventListener("click", () => {
+            practiceOptions.forEach(button => button.setAttribute("aria-pressed", "false"));
+            practiceBlank.textContent = "_____";
+            practiceBlank.className = "query-blank";
+            practiceFeedback.textContent = practicePrompt;
+            practiceFeedback.classList.remove("solved");
+            help.showModal();
+            help.querySelector(".dialog-body").scrollTop = 0;
+        });
+
+        const practiceNotes = {
+            "<": "Correct! A price of 9 qualifies. A price of 10 does not.",
+            "=": "That keeps only items priced at exactly 10. Try a different symbol.",
+            ">": "That keeps items costing more than 10. Try the opposite direction."
+        };
+        practiceOptions.forEach(button => button.addEventListener("click", () => {
+            const symbol = button.textContent;
+            practiceOptions.forEach(option => option.setAttribute("aria-pressed", option === button));
+            practiceBlank.textContent = symbol;
+            practiceBlank.className = symbol === "<" ? "query-answer" : "query-blank";
+            practiceFeedback.textContent = practiceNotes[symbol];
+            practiceFeedback.classList.toggle("solved", symbol === "<");
+        }));
 
         const notice = document.getElementById("notice");
         const closeNotice = document.getElementById("notice-close");
