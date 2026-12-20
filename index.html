@@ -343,11 +343,12 @@
 
         .damage-text {
             position: absolute;
-            top: -20px;
-            left: 50%;
+            top: 12px;
+            left: calc(50% + 28px);
             transform: translateX(-50%);
-            font-size: clamp(16px, 4vw, 24px);
-            font-weight: bold;
+            font: normal 32px/1 var(--pixel);
+            color: #ff887b;
+            text-shadow: -2px 0 #100c24, 2px 0 #100c24, 0 -2px #100c24, 0 2px #100c24;
             animation: floatUp 1s ease-out forwards;
             pointer-events: none;
         }
@@ -357,9 +358,10 @@
                 opacity: 1;
                 transform: translateX(-50%) translateY(0);
             }
+            55% { opacity: 1; }
             100% {
                 opacity: 0;
-                transform: translateX(-50%) translateY(-40px);
+                transform: translateX(-50%) translateY(-24px);
             }
         }
 
@@ -1439,6 +1441,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
 
         function startLevel(levelIndex) {
+            clearDamage();
             clearScheduledTransition();
             currentLevel = levelIndex;
             const level = levels[levelIndex];
@@ -1510,19 +1513,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             document.getElementById("boss-hp-text").textContent = bossHP + "/" + bossMaxHP;
         }
 
+        function clearDamage() {
+            document.querySelectorAll(".damage-text").forEach(text => text.remove());
+            document.querySelectorAll(".character.shake").forEach(character => character.classList.remove("shake"));
+        }
+
         function showDamage(target, amount) {
+            clearDamage();
             const character = document.getElementById(target);
             const damageText = document.createElement("div");
             damageText.className = "damage-text";
             damageText.textContent = "-" + amount;
-            damageText.style.color = "#ef4444";
+            damageText.setAttribute("aria-hidden", "true");
             character.appendChild(damageText);
             character.classList.add("shake");
 
-            setTimeout(() => {
-                character.classList.remove("shake");
-                damageText.remove();
-            }, 1000);
+            damageText.addEventListener("animationend", clearDamage, { once: true });
         }
 
         function loadQuestion() {
@@ -1603,8 +1609,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                     buttons[correctIndex].classList.add("revealed-correct");
                 }
 
-                const mistakeDamage = Math.ceil(playerMaxHP / level.mistakeLimit);
-                playerHP = Math.max(0, playerHP - mistakeDamage);
+                const mistakeDamage = Math.min(playerHP, Math.ceil(playerMaxHP / level.mistakeLimit));
+                playerHP -= mistakeDamage;
                 showDamage("player-char", mistakeDamage);
                 updateHealth();
 
