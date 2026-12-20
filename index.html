@@ -44,6 +44,39 @@
             font-family: Menlo, monospace;
         }
 
+        .night-sky {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: -1;
+            background: linear-gradient(#191436, #211a40 44%, #302452 78%, #513773);
+        }
+
+        #battle-screen[hidden] ~ .end-screen { background: transparent; }
+
+        .stars {
+            mask-image: linear-gradient(to right, #000, transparent 42%, transparent 58%, #000);
+        }
+
+        .horizon {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: max(100%, 760px);
+            height: min(max(158px, 21vw), 31vh);
+        }
+
+        @media (max-width: 540px) {
+            .stars { mask-image: linear-gradient(to right, #000, transparent 22%, transparent 78%, #000); }
+        }
+
+        @media (max-height: 540px) {
+            .watchtower { display: none; }
+            .stars { opacity: .45; }
+        }
+
         #game-container {
             flex: 1;
             min-height: 0;
@@ -2828,5 +2861,49 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
         window.addEventListener("hashchange", syncNotice);
         syncNotice();
     </script>
+
+    <!-- A decorative night sky around the game. The center stays clear for play. -->
+    <div class="night-sky" aria-hidden="true">
+        <svg class="stars" width="100%" height="100%" shape-rendering="crispEdges">
+            <defs>
+                <pattern id="star-tile" width="487" height="339" patternUnits="userSpaceOnUse">
+                    <path fill="#69558f" d="M56 19h2v2h-2zM142 166h3v3h-3zM280 117h2v2h-2zM374 254h2v2h-2zM413 33h3v3h-3zM85 300h2v2h-2zM212 63h2v2h-2zM263 321h3v3h-3zM33 140h2v2h-2zM305 192h2v2h-2zM117 84h2v2h-2zM462 161h2v2h-2zM187 278h2v2h-2z"/>
+                    <path fill="#9981bc" d="M193 125h3v3h-3zM388 80h2v2h-2zM291 245h3v3h-3zM81 221h3v3h-3zM433 310h2v2h-2z"/>
+                    <path fill="#ffd6a8" d="M342 39h2v3h3v2h-3v3h-2v-3h-3v-2h3zM215 217h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+                </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#star-tile)"/>
+        </svg>
+        <svg class="horizon" viewBox="0 0 480 100" preserveAspectRatio="none" shape-rendering="crispEdges">
+            <defs>
+                <path id="pine" d="M-1 0h2v3h1v2h1v2H2v1h1v2h1v2H3v1h1v2h1v2H1v3h-2v-3h-4v-2h1v-2h1v-1h-1v-2h1V8h1V7h-1V5h1V3h1Z"/>
+            </defs>
+            <!-- Distant peaks and the watchtower -->
+            <path fill="#49336c" d="M0 45h11v-4h5v-4h4v-4h5v-4h5v-4h6v-4h4v-4h8v4h5v4h5v4h4v4h4v4h6v5h5v4h12v-5h6v-4h4v-4h6v4h5v4h6v4h6v4h4v4h8v4h6v4h20v3h18v2h16v-3h12v-2h10v-2h16v3h9v3h36v-2h9v-2h12v-3h12v4h14v2h16v-7h6v-4h6v-4h5v-4h5v-4h8v4h6v4h8v4h35v-4h5v-4h5v-4h4v-4h4v-4h5v-4h8v4h5v4h6v4h5v4h6v4h8V100H0Z"/>
+            <path fill="#61447e" d="M30 25h6v-4h4v-4h8v4h5v4h5v4h4v4h-7v-2h-6v-3h-6v3h-3v-5h-5v3h-5z"/>
+            <g class="watchtower" fill="#241b43" transform="translate(390 14)">
+                <path d="M0 42V20h-1v-5h3v2h2v-2h3v2h2v-2h3v5h-1v6h3V9h-1V7h2V5h2V3h2V1h3v2h2v2h2v2h2v2h-1v15h3v-4h-1v-5h3v2h2v-2h3v2h2v-2h3v5h-1v22Z"/>
+                <path d="M20 2v-12h1V2Z"/>
+                <path fill="#af6280" d="M21-10h5v1h6v1h-2v2h2v1h-6v-1h-5Z"/>
+                <path fill="#ffbf70" d="M4 23h2v3H4zM18 13h2v4h-2zM22 13h2v4h-2zM35 23h2v3h-2z"/>
+            </g>
+            <path fill="#322453" d="M0 39h12v4h9v4h7v4h12v4h14v4h12v4h12v4h27v-3h8v-3h9v-3h9v4h10v4h11v4h22v4h125v-4h27v-4h14v-3h12v-4h12v-4h10v-4h8v-4h12v-2h30v3h16v3h12v4h16v-4h12V100H0Z"/>
+            <g fill="#18132f">
+                <path d="M0 54h14v4h15v4h14v4h9v4h21v3h18v3h17v3h30v3h52v2h96v-2h68v-3h24v-3h25v-3h13v-3h18v-4h15v-4h10v-4h11v-4h10V100H0Z"/>
+                <use href="#pine" transform="translate(5 26) scale(1.7)"/>
+                <use href="#pine" transform="translate(19 36) scale(1.4)"/>
+                <use href="#pine" x="30" y="46"/><use href="#pine" x="43" y="51"/>
+                <use href="#pine" transform="translate(64 45) scale(1.4)"/>
+                <use href="#pine" x="76" y="55"/><use href="#pine" x="84" y="57"/>
+                <use href="#pine" x="114" y="62"/><use href="#pine" x="131" y="64"/>
+                <use href="#pine" x="366" y="64"/><use href="#pine" x="379" y="60"/>
+                <use href="#pine" transform="translate(397 52) scale(1.3)"/>
+                <use href="#pine" x="421" y="54"/><use href="#pine" x="432" y="51"/>
+                <use href="#pine" transform="translate(447 42) scale(1.5)"/>
+                <use href="#pine" x="455" y="46"/>
+                <use href="#pine" transform="translate(470 27) scale(1.9)"/>
+            </g>
+        </svg>
+    </div>
 </body>
 </html>
