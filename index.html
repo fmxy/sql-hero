@@ -516,6 +516,29 @@
             word-break: break-word;
         }
 
+        .choice-button kbd { display: none; }
+
+        @media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+            #choices .choice-button {
+                position: relative;
+                padding-inline: 38px;
+            }
+
+            .choice-button kbd {
+                display: grid;
+                place-items: center;
+                position: absolute;
+                left: 10px;
+                width: 23px;
+                height: 23px;
+                border-radius: 3px;
+                border: 1px solid var(--stroke);
+                background: #30234f;
+                color: var(--lavender);
+                font: bold 13px/1 monospace;
+            }
+        }
+
         #advance:focus-visible,
         .choice-button:focus-visible,
         .level-button:focus-visible,
@@ -757,7 +780,7 @@
             .health-label svg { width: 14px; }
             .health-value { font-size: clamp(10px, 1.35vw, 12px); }
             .health-bar-outer { height: 12px; }
-            .choice-button { min-height: 60px; }
+            .choice-button { min-height: 60px; font-size: clamp(22px, 2.85vw, 26px); }
         }
 
         @media (min-width: 480px) and (max-height: 540px) {
@@ -1520,9 +1543,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             document.getElementById("defeat-screen").style.display = "none";
             pendingAction = null;
 
-            requestAnimationFrame(() => {
-                document.querySelector(".level-button").focus();
-            });
+            document.querySelectorAll(".level-button")[currentLevel].focus();
         }
 
         function restartLevel() {
@@ -1636,11 +1657,44 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "choice-button";
-                button.textContent = choice.text;
+                const key = document.createElement("kbd");
+                key.setAttribute("aria-hidden", "true");
+                key.textContent = String(index + 1);
+                button.setAttribute("aria-keyshortcuts", key.textContent);
+                button.append(key, choice.text);
                 button.onclick = () => makeChoice(index);
                 choicesDiv.appendChild(button);
             });
         }
+
+        // Keep single-key shortcuts local to the focused game controls.
+        document.getElementById("game-container").addEventListener("keydown", event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing) return;
+            if (event.repeat && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                return;
+            }
+
+            const onLevel = event.target.matches(".level-button");
+            if (!onLevel && !event.target.matches("#question-panel, .choice-button")) return;
+            if (!onLevel && pendingAction) return;
+
+            const buttons = [...document.querySelectorAll(onLevel ? ".level-button" : ".choice-button")];
+            const shortcut = buttons.find(button => button.getAttribute("aria-keyshortcuts") === event.key);
+            if (shortcut) {
+                event.preventDefault();
+                if (!event.repeat) shortcut.click();
+                return;
+            }
+
+            const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+            const backward = event.key === "ArrowUp" || event.key === "ArrowLeft";
+            if (!forward && !backward) return;
+            event.preventDefault();
+            const index = buttons.indexOf(event.target);
+            const next = index === -1 ? (forward ? 0 : -1) : index + (forward ? 1 : -1);
+            buttons[(next + buttons.length) % buttons.length].focus();
+        });
 
         function makeChoice(choiceIndex) {
             if (pendingAction) return;
