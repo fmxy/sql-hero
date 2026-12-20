@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const bank = html.match(/<script id="question-bank">([\s\S]*?)<\/script>/)[1];
-const levels = structuredClone(runInNewContext(bank + "\nlevels"));
+const levels = structuredClone(runInNewContext(bank + "\n[...classicLevels, ...advancedLevels]"));
 
 function createTables(db, tables) {
     for (const [name, [columns, ...rows]] of Object.entries(tables)) {

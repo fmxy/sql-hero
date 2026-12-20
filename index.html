@@ -71,8 +71,12 @@
             justify-content: flex-start;
         }
 
+        .menu-heading {
+            flex: none;
+            text-align: center;
+        }
+
         .menu-title {
-            flex-shrink: 0;
             font: normal clamp(52px, min(18vw, 10dvh), 86px)/.92 var(--pixel);
             letter-spacing: 1px;
             color: var(--cream);
@@ -86,8 +90,35 @@
             text-transform: uppercase;
             letter-spacing: 1.6px;
             font-size: clamp(11px, 3vw, 14px);
-            margin-bottom: clamp(14px, 3.8dvh, 32px);
+            margin-bottom: clamp(8px, 1.8dvh, 16px);
         }
+
+        .mode-switch {
+            display: flex;
+            flex: none;
+            gap: 4px;
+            padding: 4px;
+            width: min(100%, 300px);
+            margin-bottom: clamp(12px, 2.5dvh, 20px);
+            background: #191432;
+            border: 1px solid var(--stroke);
+            border-radius: 6px;
+        }
+
+        .mode-switch button {
+            flex: 1;
+            min-height: 38px;
+            background: none;
+            cursor: pointer;
+            border: 0;
+            border-radius: 3px;
+            color: var(--lavender);
+            font: normal 24px/1 var(--pixel);
+        }
+
+        .mode-switch button:hover { background: var(--tile); }
+        .mode-switch button:focus-visible { outline: 2px solid var(--cream); outline-offset: 1px; }
+        .mode-switch button[aria-pressed="true"] { background: var(--gold); color: #211a40; }
 
         .level-buttons {
             display: flex;
@@ -1052,9 +1083,15 @@
                 width: min(740px, 100%);
             }
             #main-menu {
-                justify-content: safe center;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                align-content: safe center;
+                gap: 8px 12px;
             }
+            .mode-switch { margin: 0; justify-self: center; }
+            .mode-switch button { font-size: 21px; }
             .level-buttons {
+                grid-column: 1/-1;
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 max-width: 100%;
@@ -1089,7 +1126,7 @@
             }
             .menu-subtitle {
                 font-size: 10px;
-                margin-bottom: 8px;
+                margin-bottom: 0;
             }
         }
 
@@ -1201,8 +1238,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <main id="game-container">
         <!-- Main Menu -->
         <div id="main-menu">
-            <h1 class="menu-title">SQL <span>HERO</span></h1>
-            <div class="menu-subtitle">Choose Your Challenge</div>
+            <div class="menu-heading">
+                <h1 class="menu-title">SQL <span>HERO</span></h1>
+                <div class="menu-subtitle" aria-live="polite"></div>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Question set">
+                <button type="button" id="classic" aria-pressed="true" onclick="selectSet(classicLevels)">Classic</button>
+                <button type="button" id="advanced" aria-pressed="false" onclick="selectSet(advancedLevels)">Advanced</button>
+            </div>
             <div class="level-buttons"></div>
             <template id="level-template">
                 <button class="level-button" type="button">
@@ -1395,7 +1438,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             results: [["student_name", "score"], ["Kit", 60], ["Ali", 75], ["Sol", 90]]
         };
 
-        const levels = [
+        const classicLevels = [
             {
                 playerName: "SQL Hero",
                 topic: "SELECT • FROM • WHERE",
@@ -1731,7 +1774,252 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             }
         ];
 
-        function validateQuestionBank() {
+        const advancedSamples = {
+            heroes: [
+                ["hero_name", "active", "points"],
+                ["ADA", 1, 60], ["LUNA", 1, 40], ["ASH", 0, 90], ["AL", 1, 50]
+            ],
+            gear: [
+                ["item", "slot"],
+                ["Bow", "hand"], ["Cape", "back"], ["Ring", "finger"], ["Wand", "hand"]
+            ],
+            sales: [
+                ["order_id", "customer_id", "status"],
+                [101, 1, "paid"], [102, 1, "open"], [103, 2, "open"]
+            ],
+            trials: [["score"], [80], [0], [100], [null]],
+            scores: [
+                ["hero_name", "team", "points"],
+                ["ADA", "Red", 90], ["LUNA", "Red", 70], ["ASH", "Blue", 90], ["AL", "Blue", 80]
+            ],
+            steps: [["turn", "points"], [1, 5], [2, 8], [3, 2], [4, 6]]
+        };
+
+        // Each set uses the same five opponents and difficulty rules.
+        const advancedLevels = [
+            {
+                topic: "AND • IN • LIKE",
+                quests: [
+                    {
+                        dialogue: "How do you require both conditions to pass?",
+                        context: "Keep active heroes with at least 50 points. AL qualifies with exactly 50.",
+                        query: "SELECT hero_name FROM heroes\nWHERE active = 1 _____ points >= 50;",
+                        tables: { heroes: advancedSamples.heroes },
+                        result: [["hero_name"], ["ADA"], ["AL"]],
+                        choices: [
+                            { text: "AND", correct: true },
+                            { text: "OR", correct: false, feedback: "OR also lets in inactive ASH and low-scoring LUNA. AND requires both tests to pass." },
+                            { text: "AND NOT", correct: false, feedback: "NOT reverses the score test and lets in LUNA. Use AND to keep both tests as written." }
+                        ],
+                        explanation: "AND requires both conditions. ASH has enough points but is inactive, and LUNA has only 40."
+                    },
+                    {
+                        dialogue: "How do you match either of two slots?",
+                        context: "Keep gear worn on the back or held in the hand. Skip the ring.",
+                        query: "SELECT item FROM gear\nWHERE slot _____ ('hand', 'back');",
+                        tables: { gear: advancedSamples.gear },
+                        result: [["item"], ["Bow"], ["Cape"], ["Wand"]],
+                        choices: [
+                            { text: "IN", correct: true },
+                            { text: "NOT IN", correct: false, feedback: "NOT IN excludes the two wanted slots. IN accepts either listed value." },
+                            { text: "=", correct: false, feedback: "Here = needs one slot value. IN checks the slot against the whole list." }
+                        ],
+                        explanation: "IN accepts a match with any value in the list. Only the ring has a different slot."
+                    },
+                    {
+                        dialogue: "Which pattern matches exactly three letters?",
+                        context: "All names contain only letters. Keep three-letter names starting with A, including ASH.",
+                        query: "SELECT hero_name FROM heroes\nWHERE hero_name LIKE _____;",
+                        tables: { heroes: advancedSamples.heroes },
+                        result: [["hero_name"], ["ADA"], ["ASH"]],
+                        choices: [
+                            { text: "'A__'", correct: true },
+                            { text: "'A_'", correct: false, feedback: "One underscore matches one character. This finds AL. Use two underscores for ADA and ASH." },
+                            { text: "'A%'", correct: false, feedback: "The % allows any length, including AL. Two underscores require exactly two letters after A." }
+                        ],
+                        explanation: "Each underscore matches one character. Two after A give a name exactly three letters long."
+                    }
+                ]
+            },
+            {
+                topic: "DISTINCT • SUM • AVG",
+                quests: [
+                    {
+                        dialogue: "How do you count each buyer only once?",
+                        context: "Two orders share a customer ID. A guest order has a NULL ID. Count only known customers, once each.",
+                        query: "SELECT COUNT(_____) AS buyers\nFROM orders;",
+                        tables: { orders: samples.purchases },
+                        result: [["buyers"], [1]],
+                        choices: [
+                            { text: "DISTINCT customer_id", correct: true },
+                            { text: "customer_id", correct: false, feedback: "COUNT(customer_id) skips the guest but counts ID 1 twice. DISTINCT removes that repeat." },
+                            { text: "*", correct: false, feedback: "COUNT(*) counts all three orders. COUNT(DISTINCT customer_id) counts one known customer." }
+                        ],
+                        explanation: "COUNT ignores NULL in its argument. DISTINCT reduces the two copies of ID 1 to one."
+                    },
+                    {
+                        dialogue: "Which function totals each customer’s spending?",
+                        context: "Add the recorded amounts for each customer. Customer 20 spent 10, 30 and 15 coins.",
+                        query: "SELECT customer_id, _____(amount) AS spent\nFROM orders\nGROUP BY customer_id;",
+                        tables: { orders: samples.orders },
+                        result: [["customer_id", "spent"], [10, 25], [20, 55]],
+                        choices: [
+                            { text: "SUM", correct: true },
+                            { text: "AVG", correct: false, feedback: "AVG gives the mean per order. Use SUM to keep the full 55 coins for customer 20." },
+                            { text: "COUNT", correct: false, feedback: "COUNT gives 3 for customer 20. SUM adds those three amounts to get 55." }
+                        ],
+                        explanation: "SUM adds the known amounts in each group. The missing amount for customer 10 is ignored."
+                    },
+                    {
+                        dialogue: "How do you filter by average order value?",
+                        context: "Keep customers averaging at least 20 coins per order. Ignore missing amounts.",
+                        query: "SELECT customer_id FROM orders\nGROUP BY customer_id\nHAVING _____(amount) >= 20;",
+                        tables: { orders: samples.orders },
+                        result: [["customer_id"], [10]],
+                        choices: [
+                            { text: "AVG", correct: true },
+                            { text: "SUM", correct: false, feedback: "SUM includes customer 20 with a total of 55. Their average across three orders is below 20." },
+                            { text: "COUNT", correct: false, feedback: "COUNT tests how many amounts are recorded. AVG tests their mean value." }
+                        ],
+                        explanation: "AVG divides the total by the number of known amounts. HAVING keeps groups that pass the test."
+                    }
+                ]
+            },
+            {
+                topic: "LEFT JOIN • COUNT • NULLIF",
+                quests: [
+                    {
+                        dialogue: "Which count gives Leo zero orders?",
+                        context: "Each order has a non-NULL order ID. A left join keeps Leo even though he has no match.",
+                        query: "SELECT c.customer_name, COUNT(_____) AS n\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\nGROUP BY c.customer_id, c.customer_name;",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name", "n"], ["Leo", 0], ["Mira", 2]],
+                        choices: [
+                            { text: "o.order_id", correct: true },
+                            { text: "*", correct: false, feedback: "COUNT(*) includes Leo’s unmatched row. Counting o.order_id skips its NULL value." },
+                            { text: "c.customer_id", correct: false, feedback: "Leo still has a customer ID. Count the order ID, which is NULL on his unmatched row." }
+                        ],
+                        explanation: "COUNT(o.order_id) counts matched orders only. Leo’s unmatched row has a NULL order ID."
+                    },
+                    {
+                        dialogue: "How do you join only paid orders and keep every customer?",
+                        context: "Leo has an open order but no paid ones. Keep him with a NULL order ID.",
+                        query: "SELECT c.customer_name, o.order_id\nFROM customers c\nLEFT JOIN orders o\n  ON c.customer_id = o.customer_id\n _____ o.status = 'paid';",
+                        tables: { customers: samples.customers, orders: advancedSamples.sales },
+                        result: [["customer_name", "order_id"], ["Mira", 101], ["Leo", null]],
+                        choices: [
+                            { text: "AND", correct: true },
+                            { text: "WHERE", correct: false, feedback: "WHERE filters after the join and drops Leo. AND inside ON limits matches while keeping him." },
+                            { text: "OR", correct: false, feedback: "OR lets any paid order match Leo. AND requires both a matching customer ID and paid status." }
+                        ],
+                        explanation: "AND adds the status test to ON. LEFT JOIN still keeps customers who have no qualifying match."
+                    },
+                    {
+                        dialogue: "How do you ignore zero scores in the average?",
+                        context: "A zero means the trial was cancelled. Neither zero nor NULL should lower the mean.",
+                        query: "SELECT AVG(_____) AS mean_score\nFROM trials;",
+                        tables: { trials: advancedSamples.trials },
+                        result: [["mean_score"], [90]],
+                        choices: [
+                            { text: "NULLIF(score, 0)", correct: true },
+                            { text: "score", correct: false, feedback: "AVG(score) includes zero and gives 60. NULLIF turns the zero into a value AVG skips." },
+                            { text: "COALESCE(score, 0)", correct: false, feedback: "COALESCE adds a second zero and gives 45. NULLIF removes the cancelled trial from the mean." }
+                        ],
+                        explanation: "NULLIF returns NULL for zero. AVG skips both NULLs and averages 80 and 100 to get 90."
+                    }
+                ]
+            },
+            {
+                topic: "CASE • CTE • NOT IN",
+                quests: [
+                    {
+                        dialogue: "How do you count only the open orders?",
+                        context: "The CASE expression produces 1, 0 and 1. Combine those values into the number of open orders.",
+                        query: "SELECT _____(CASE WHEN status = 'open'\n                THEN 1 ELSE 0 END) AS n\nFROM orders;",
+                        tables: { orders: samples.shipments },
+                        result: [["n"], [2]],
+                        choices: [
+                            { text: "SUM", correct: true },
+                            { text: "COUNT", correct: false, feedback: "COUNT includes the zero because it is not NULL. SUM adds only the contributions of 1." },
+                            { text: "MAX", correct: false, feedback: "MAX gives 1 if any order is open. SUM tells you that two are open." }
+                        ],
+                        explanation: "SUM adds the 1 for each open order. A closed order adds zero, leaving the total unchanged."
+                    },
+                    {
+                        dialogue: "How do you average the teams’ best scores?",
+                        context: "Find the highest score on each team first. Then give each team equal weight in the average.",
+                        query: "WITH best AS (\n  SELECT team, _____(points) AS score\n  FROM heroes GROUP BY team\n)\nSELECT AVG(score) AS target FROM best;",
+                        tables: { heroes: advancedSamples.scores },
+                        result: [["target"], [90]],
+                        choices: [
+                            { text: "MAX", correct: true },
+                            { text: "MIN", correct: false, feedback: "MIN picks 70 and 80. Use MAX to pick the best score for each team." },
+                            { text: "SUM", correct: false, feedback: "SUM gives team totals of 160 and 170. MAX gives the highest individual scores." }
+                        ],
+                        explanation: "The common table expression returns 90 for each team. The outer AVG takes the mean of those two rows."
+                    },
+                    {
+                        dialogue: "How do you keep a guest order from breaking NOT IN?",
+                        context: "Find customers without orders. Customer IDs are required on customers but optional on orders.",
+                        query: "SELECT customer_name FROM customers\nWHERE customer_id NOT IN (\n  SELECT customer_id FROM orders\n  WHERE customer_id _____\n);",
+                        tables: { customers: samples.customers, orders: samples.purchases },
+                        result: [["customer_name"], ["Leo"]],
+                        choices: [
+                            { text: "IS NOT NULL", correct: true },
+                            { text: "IS NULL", correct: false, feedback: "That keeps only NULL. Leo’s NOT IN test is then unknown, so WHERE drops him too." },
+                            { text: "= NULL", correct: false, feedback: "Equality with NULL is unknown. The inner query returns no IDs and both customers slip through." }
+                        ],
+                        explanation: "IS NOT NULL removes the guest ID. Leo can now pass NOT IN because every remaining ID differs from his."
+                    }
+                ]
+            },
+            {
+                topic: "RANK • PARTITION BY • ROWS",
+                quests: [
+                    {
+                        dialogue: "Which ranking leaves a gap after a tie?",
+                        context: "ADA and ASH tie for first. AL should rank third, followed by LUNA in fourth.",
+                        query: "SELECT hero_name,\n  _____() OVER (ORDER BY points DESC)\n    AS place\nFROM heroes\nORDER BY place, hero_name;",
+                        tables: { heroes: advancedSamples.scores },
+                        result: [["hero_name", "place"], ["ADA", 1], ["ASH", 1], ["AL", 3], ["LUNA", 4]],
+                        choices: [
+                            { text: "RANK", correct: true },
+                            { text: "DENSE_RANK", correct: false, feedback: "DENSE_RANK gives AL second place. RANK skips a place after the tie." },
+                            { text: "ROW_NUMBER", correct: false, feedback: "ROW_NUMBER assigns different numbers to tied heroes. RANK lets both share first place." }
+                        ],
+                        explanation: "RANK gives a tie the same place. Two rows score higher than AL, so AL ranks third."
+                    },
+                    {
+                        dialogue: "How do you show each hero beside their team average?",
+                        context: "Keep one row per hero. Everyone on Red should see 80, and everyone on Blue should see 85.",
+                        query: "SELECT hero_name,\n  AVG(points) OVER (_____ team)\n    AS team_avg\nFROM heroes;",
+                        tables: { heroes: advancedSamples.scores },
+                        result: [["hero_name", "team_avg"], ["ADA", 80], ["LUNA", 80], ["ASH", 85], ["AL", 85]],
+                        choices: [
+                            { text: "PARTITION BY", correct: true },
+                            { text: "ORDER BY", correct: false, feedback: "ORDER BY sorts one window. PARTITION BY starts a separate calculation for each team." },
+                            { text: "GROUP BY", correct: false, feedback: "GROUP BY belongs outside OVER and combines rows. PARTITION BY preserves individual heroes." }
+                        ],
+                        explanation: "PARTITION BY splits the window by team. AVG uses that team’s rows while each hero keeps a row."
+                    },
+                    {
+                        dialogue: "How do you total just the last two turns?",
+                        context: "Add the current turn and the one before it. The first turn has no previous turn.",
+                        query: "SELECT turn, SUM(points) OVER (\n  ORDER BY turn\n  ROWS BETWEEN _____\n           AND CURRENT ROW\n) AS recent FROM steps\nORDER BY turn;",
+                        tables: { steps: advancedSamples.steps },
+                        result: [["turn", "recent"], [1, 5], [2, 13], [3, 10], [4, 8]],
+                        choices: [
+                            { text: "1 PRECEDING", correct: true },
+                            { text: "CURRENT ROW", correct: false, feedback: "Starting and ending at CURRENT ROW includes just one turn. Start one row earlier." },
+                            { text: "UNBOUNDED PRECEDING", correct: false, feedback: "UNBOUNDED PRECEDING sums every turn so far. 1 PRECEDING limits the history to one row." }
+                        ],
+                        explanation: "1 PRECEDING starts one row back when available. On turn 4 the frame contains 2 and 6, totaling 8."
+                    }
+                ]
+            }
+        ].map((challenge, index) => ({ ...classicLevels[index], ...challenge }));
+
+        function validateQuestionBank(levels) {
             levels.forEach((level, levelIndex) => {
                 if (!level.quests.length) {
                     throw new Error("Level " + levelIndex + " has no questions.");
@@ -1755,9 +2043,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             });
         }
 
-        validateQuestionBank();
+        if (advancedLevels.length !== classicLevels.length) {
+            throw new Error("Every boss must have a Classic and an Advanced battle.");
+        }
+        validateQuestionBank(classicLevels);
+        validateQuestionBank(advancedLevels);
     </script>
     <script>
+        let levels = classicLevels;
         let playerHP = 100;
         let playerMaxHP = 100;
         let bossHP = 100;
@@ -1775,6 +2068,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         };
 
         const awards = new Map();
+
+        function selectSet(set) {
+            levels = set;
+            document.getElementById("classic").setAttribute("aria-pressed", levels === classicLevels);
+            document.getElementById("advanced").setAttribute("aria-pressed", levels === advancedLevels);
+            renderMenu();
+        }
 
         function renderMenu() {
             const template = document.getElementById("level-template");
@@ -1801,7 +2101,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             const count = levels.filter(level => awards.has(level)).length;
             document.querySelector(".menu-subtitle").textContent = count
                 ? count + " of " + levels.length + " bosses defeated"
-                : "Choose Your Challenge";
+                : levels.length + " bosses · " + levels.flatMap(level => level.quests).length + " questions";
         }
 
         renderMenu();
@@ -1919,7 +2219,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             currentChoices = shuffleChoices(quest.choices);
 
             document.getElementById("question-progress").textContent =
-                "Question " + (questStep + 1) + " of " + level.quests.length;
+                (levels === advancedLevels ? "Advanced · " : "Question ") + (questStep + 1) + " of " + level.quests.length;
             document.getElementById("dialogue-box").textContent = quest.dialogue;
             document.getElementById("context-text").textContent = quest.context;
 
@@ -2250,6 +2550,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </header>
         <div class="dialog-body" tabindex="0">
             <p>Pick a boss and fill the gold blank in each SQL query. Every correct answer takes one segment off the boss’s health bar.</p>
+            <p>Start with <strong>Classic</strong> or choose <strong>Advanced</strong> for 15 new questions, from combined filters to window functions.</p>
             <h3>Try a practice turn</h3>
             <p>Which symbol keeps items that cost less than 10 coins?</p>
             <pre class="sql-preview"><code>SELECT item FROM shop
@@ -2266,7 +2567,7 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
             <h3>Keyboard controls</h3>
             <p>Use the arrow keys to move between choices or press <strong>1</strong>, <strong>2</strong> or <strong>3</strong> to answer. Press <strong>Enter</strong> to continue and <strong>Esc</strong> to close a dialog.</p>
             <h3>Your progress</h3>
-            <p>A check marks a win. Earn a crown by winning without a mistake. Reloading or closing this tab resets your progress.</p>
+            <p>Each set tracks its own wins. A check marks a win and a crown marks a perfect run. Reloading or closing this tab resets your progress.</p>
         </div>
     </dialog>
 

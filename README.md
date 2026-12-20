@@ -12,7 +12,7 @@ Pick a boss. Each turn gives you a goal and a query with a piece missing. Choose
 - Get it wrong and you lose health. If you survive, you get another shot at the same query.
 - After every answer, a short explanation tells you why it works or where you went wrong.
 
-There are 21 questions across five battles. In the final battle, one mistake ends the run.
+Choose **Classic** for 21 questions or **Advanced** for 15 more. Each set has five bosses, and you can start anywhere. In either set, a single mistake against the Schema Star ends the run.
 
 ## Try a turn
 
@@ -33,13 +33,13 @@ _____ active = 1;
 
 ## Choose your opponent
 
-| Level | Boss | What you’ll practice |
-| --- | --- | --- |
-| SQL Hero | Syntax Slime | Selecting columns and filtering rows |
-| SQL Pro | COUNT Cobra | Counting, grouping, and sorting |
-| SQL Wizard | NULL Dragon | Joins, missing values, and duplicates |
-| SQL Master | Index Demon | Combining queries, conditional logic, and common table expressions |
-| SQL Legend | Schema Star | Subqueries, ranges, and pattern matching |
+| Level | Boss | Classic | Advanced |
+| --- | --- | --- | --- |
+| SQL Hero | Syntax Slime | Selecting columns and filtering rows | Combining filters, lists and patterns |
+| SQL Pro | COUNT Cobra | Counting, grouping and sorting | Counting unique values and filtering averages |
+| SQL Wizard | NULL Dragon | Joins, missing values and duplicates | Counting matches, outer joins and NULLIF |
+| SQL Master | Index Demon | Combining queries, conditional logic and common table expressions | Conditional sums, nested aggregation and NULL in NOT IN |
+| SQL Legend | Schema Star | Subqueries, ranges and pattern matching | Ranking ties, partitioning and rolling totals |
 
 ## Behind the game
 
