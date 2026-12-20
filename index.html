@@ -776,6 +776,22 @@
         }
 
         footer button { color: var(--lavender); }
+        #sound-toggle {
+            display: grid;
+            place-items: center;
+            height: var(--footer-height);
+            width: var(--footer-height);
+            padding: 0;
+            border-radius: 4px;
+        }
+        #sound-toggle[aria-pressed="true"] { color: var(--gold); }
+        #sound-toggle[aria-pressed="true"] .muted,
+        #sound-toggle[aria-pressed="false"] .audible { display: none; }
+        #sound-toggle:hover { background: var(--tile); }
+        @media (max-width: 370px) {
+            footer { font-size: 11px; }
+            footer a, footer button { padding-inline: 5px; }
+        }
         footer :is(a, button):hover, #notice a {
             color: var(--gold);
             text-decoration: underline;
@@ -917,8 +933,8 @@
         #practice-feedback { color: var(--gold); }
         #practice-feedback.solved { color: #72dfac; }
 
-        @media (max-width: 319px) {
-            footer { font-size: 11px; }
+        @media (max-width: 305px) {
+            footer a, footer button { padding-inline: 3px; }
         }
 
         @media (max-width: 319px) {
@@ -2067,6 +2083,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             defeat: "See results"
         };
 
+        // Sound is opt-in. Only an explicit press can start an audio context.
+        let soundContext = null;
+        const cues = {
+            next: [523, 784],
+            retry: [247, 185],
+            victory: [523, 659, 784, 1047],
+            defeat: [330, 294, 247, 165]
+        };
+
+        function playCue(action) {
+            if (!soundContext || soundContext.state === "closed") return;
+            const start = soundContext.currentTime;
+            const notes = cues[action];
+            notes.forEach((frequency, index) => {
+                const at = start + index * 0.095;
+                const end = at + (index === notes.length - 1 ? 0.18 : 0.09);
+                const tone = soundContext.createOscillator();
+                const volume = soundContext.createGain();
+                tone.type = "square";
+                tone.frequency.value = frequency;
+                volume.gain.setValueAtTime(0, at);
+                volume.gain.linearRampToValueAtTime(0.035, at + 0.006);
+                volume.gain.exponentialRampToValueAtTime(0.0001, end);
+                tone.connect(volume).connect(soundContext.destination);
+                tone.start(at);
+                tone.stop(end);
+            });
+        }
+
         const awards = new Map();
 
         function selectSet(set) {
@@ -2478,6 +2523,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             const battleScreen = document.getElementById("battle-screen");
             battleScreen.scrollTop = battleScreen.scrollHeight;
             document.getElementById("advance").focus({ preventScroll: true });
+            playCue(action);
         }
 
         function advanceAfterFeedback() {
@@ -2588,6 +2634,13 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
     </dialog>
 
     <footer>
+        <button type="button" id="sound-toggle" aria-pressed="false" aria-label="Sound effects" title="Turn sound on" hidden>
+            <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
+                <path d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1Z"/>
+                <path class="muted" d="M10 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z"/>
+                <path class="audible" d="M10 5h1v1h1v4h-1v1h-1V9h1V7h-1ZM12 3h1v1h1v1h1v6h-1v1h-1v1h-1v-2h1v-1h1V6h-1V5h-1Z"/>
+            </svg>
+        </button>
         <button id="open-help" type="button" aria-haspopup="dialog">How to play</button>
         <span aria-hidden="true">·</span>
         <a href="#legal" aria-haspopup="dialog" title="Impressum">Legal Notice</a>
@@ -2658,6 +2711,32 @@ WHERE price <mark class="query-blank" id="practice-blank">_____</mark> 10;</code
             if (previous.hidden) return;
             if (event.key === "ArrowLeft") previous.click();
             if (event.key === "ArrowRight") document.getElementById("review-next").click();
+        });
+
+        const soundToggle = document.getElementById("sound-toggle");
+        soundToggle.hidden = !window.AudioContext;
+        soundToggle.addEventListener("click", async () => {
+            if (soundContext) {
+                if (soundContext.state !== "closed") soundContext.close();
+                soundContext = null;
+            } else {
+                let context;
+                try {
+                    context = new AudioContext();
+                    soundContext = context;
+                    await context.resume();
+                    if (soundContext !== context) return;
+                    playCue("next");
+                } catch {
+                    if (context && soundContext !== context) return;
+                    if (context && context.state !== "closed") context.close();
+                    soundContext = null;
+                    soundToggle.hidden = true;
+                    return;
+                }
+            }
+            soundToggle.setAttribute("aria-pressed", soundContext !== null);
+            soundToggle.title = soundContext ? "Turn sound off" : "Turn sound on";
         });
 
         const help = document.getElementById("how-to-play");
