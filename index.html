@@ -398,7 +398,7 @@
             gap: 8px;
             margin-bottom: 6px;
             color: var(--lavender);
-            font-size: clamp(9px, 2.5vw, 12px);
+            font-size: clamp(11px, 2.8vw, 13px);
             font-weight: bold;
         }
 
@@ -407,43 +407,20 @@
             overflow-wrap: anywhere;
         }
 
-        .portable-badge, .panel-label {
+        .portable-badge {
             color: var(--gold);
         }
 
         #dialogue-box {
-            background: var(--tile);
-            border: 2px solid var(--stroke);
-            border-radius: 6px;
-            padding: clamp(5px, 1.5vw, 10px);
             color: var(--cream);
-            font-size: clamp(11px, 3.2vw, 14px);
-            line-height: 1.4;
-            max-width: 100%;
-            white-space: normal;
+            font: 600 clamp(16px, 4vw, 19px)/1.25 "Avenir Next", system-ui, sans-serif;
             overflow-wrap: anywhere;
         }
 
-        #context-card {
-            margin-top: 7px;
-            padding: 7px 9px;
-            background: #191432;
-            border-left: 3px solid var(--stroke);
-            border-radius: 4px;
-            color: var(--lavender);
-            font-size: clamp(9px, 2.8vw, 12px);
-            line-height: 1.35;
-        }
-
-        .panel-label {
-            display: block;
-            margin-bottom: 3px;
-            font-size: 0.85em;
-            font-weight: bold;
-        }
-
         #context-text {
-            white-space: pre-wrap;
+            margin: 4px 0 10px;
+            color: var(--lavender);
+            font: clamp(14px, 3.5vw, 16px)/1.35 "Avenir Next", system-ui, sans-serif;
             overflow-wrap: anywhere;
         }
 
@@ -1073,16 +1050,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 </div>
             </div>
 
-            <section id="question-panel" tabindex="-1" aria-label="Current SQL question">
+            <section id="question-panel" tabindex="-1" aria-labelledby="question-progress dialogue-box" aria-describedby="context-text query-text">
                 <div id="question-meta">
                     <span id="question-progress">Question 1 of 3</span>
                     <span class="portable-badge">PORTABLE SQL</span>
                 </div>
-                <div id="dialogue-box">Choose a level to begin.</div>
-                <div id="context-card">
-                    <span class="panel-label">SCENARIO</span>
-                    <div id="context-text"></div>
-                </div>
+                <h2 id="dialogue-box"></h2>
+                <p id="context-text"></p>
                 <pre id="query-preview"><code id="query-text"></code></pre>
             </section>
 
@@ -1161,8 +1135,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 mistakeLimit: 3,
                 quests: [
                     {
-                        dialogue: "Syntax Slime: Which portable SQL keyword chooses columns to return?",
-                        context: "Table: heroes(id, hero_name, active)\nGoal: Return every hero name.",
+                        dialogue: "Which keyword picks the columns to show?",
+                        context: "The heroes table has id, hero_name and active. Show just the names.",
                         query: "_____ hero_name FROM heroes;",
                         choices: [
                             { text: "SELECT", correct: true },
@@ -1172,8 +1146,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "SELECT identifies the columns or expressions that a query returns."
                     },
                     {
-                        dialogue: "Syntax Slime: Which keyword introduces the table that supplies the rows?",
-                        context: "Table: heroes(id, hero_name, active)\nGoal: Read hero_name from the heroes table.",
+                        dialogue: "Which keyword tells SQL where to find the rows?",
+                        context: "Read the hero_name column from the heroes table.",
                         query: "SELECT hero_name _____ heroes;",
                         choices: [
                             { text: "FROM", correct: true },
@@ -1183,8 +1157,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "FROM introduces the table or table expression used by the query."
                     },
                     {
-                        dialogue: "Syntax Slime: Which clause keeps only rows that meet a condition?",
-                        context: "Table: heroes(id, hero_name, active)\nThe active column uses 1 for active and 0 for inactive.",
+                        dialogue: "How do you keep only active heroes?",
+                        context: "In the heroes table, active is 1 for active heroes and 0 for everyone else.",
                         query: "SELECT hero_name\nFROM heroes\n_____ active = 1;",
                         choices: [
                             { text: "WHERE", correct: true },
@@ -1205,8 +1179,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 mistakeLimit: 2,
                 quests: [
                     {
-                        dialogue: "COUNT Cobra: Which expression counts every row in the table?",
-                        context: "Table: orders(order_id, customer_id, amount)\nGoal: Return one value containing the number of orders.",
+                        dialogue: "Which expression counts all orders?",
+                        context: "Count every row, even if an order has no amount yet.",
                         query: "SELECT _____ FROM orders;",
                         choices: [
                             { text: "COUNT(*)", correct: true },
@@ -1216,8 +1190,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "COUNT(*) counts rows, including rows that contain NULL values in some columns."
                     },
                     {
-                        dialogue: "COUNT Cobra: Which clause creates one group for each customer?",
-                        context: "Table: orders(order_id, customer_id, amount)\nGoal: Count the orders placed by each customer.",
+                        dialogue: "How do you count orders for each customer?",
+                        context: "A customer with six orders should appear once, with a count of 6.",
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\n_____ customer_id;",
                         choices: [
                             { text: "GROUP BY", correct: true },
@@ -1227,8 +1201,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "GROUP BY collects rows with the same customer_id before COUNT(*) is calculated."
                     },
                     {
-                        dialogue: "COUNT Cobra: Which clause filters the completed groups?",
-                        context: "Goal: Return only customers who placed more than five orders.",
+                        dialogue: "Which clause filters groups after counting?",
+                        context: "Include customers with six orders and exclude those with five or fewer.",
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\n_____ COUNT(*) > 5;",
                         choices: [
                             { text: "HAVING", correct: true },
@@ -1238,8 +1212,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "HAVING filters groups after aggregation. WHERE filters rows before grouping."
                     },
                     {
-                        dialogue: "COUNT Cobra: Which direction puts the largest order count first?",
-                        context: "Goal: Sort customers from the most orders to the fewest.",
+                        dialogue: "How do you put the busiest customer first?",
+                        context: "A customer with six orders should come before one with five.",
                         query: "SELECT customer_id, COUNT(*)\nFROM orders\nGROUP BY customer_id\nORDER BY COUNT(*) _____;",
                         choices: [
                             { text: "DESC", correct: true },
@@ -1260,8 +1234,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 mistakeLimit: 2,
                 quests: [
                     {
-                        dialogue: "NULL Dragon: Which portable condition finds missing email values?",
-                        context: "Table: members(member_id, member_name, email)\nGoal: Return members whose email is missing.",
+                        dialogue: "How do you find members with missing email addresses?",
+                        context: "Look for NULL in the email column, even when other details are filled in.",
                         query: "SELECT member_name\nFROM members\nWHERE email _____;",
                         choices: [
                             { text: "IS NULL", correct: true },
@@ -1271,8 +1245,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "NULL represents an unknown or missing value, so portable SQL tests it with IS NULL."
                     },
                     {
-                        dialogue: "NULL Dragon: Which join keeps every customer, even customers without an order?",
-                        context: "Left table: customers c\nRight table: orders o\nGoal: Keep every row from customers and match orders when available.",
+                        dialogue: "Which join keeps every customer?",
+                        context: "Mira has two orders. Leo has none. Show both customers, with a missing order ID for Leo.",
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "LEFT JOIN", correct: true },
@@ -1282,8 +1256,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "LEFT JOIN preserves all rows from its left input and fills unmatched right-side columns with NULL."
                     },
                     {
-                        dialogue: "NULL Dragon: Which portable expression replaces a missing price with zero?",
-                        context: "Table: products(product_name, price)\nGoal: Return 0 when price is NULL.",
+                        dialogue: "How do you show zero for a missing price?",
+                        context: "Keep any price already on file. The fallback applies only to NULL prices.",
                         query: "SELECT product_name,\n       _____ AS display_price\nFROM products;",
                         choices: [
                             { text: "COALESCE(price, 0)", correct: true },
@@ -1293,8 +1267,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "COALESCE returns the first non-NULL argument and is the portable choice for fallback values."
                     },
                     {
-                        dialogue: "NULL Dragon: Which keyword removes duplicate cities from the result?",
-                        context: "Table: customers(customer_id, city)\nGoal: Return each city only once.",
+                        dialogue: "How do you list each city once?",
+                        context: "If three customers live in Lima, the result should still have just one Lima row.",
                         query: "SELECT _____ city\nFROM customers;",
                         choices: [
                             { text: "DISTINCT", correct: true },
@@ -1315,8 +1289,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 mistakeLimit: 2,
                 quests: [
                     {
-                        dialogue: "Index Demon: Which join returns only customers that have a matching order?",
-                        context: "Tables: customers c and orders o\nGoal: Discard customers with no matching order.",
+                        dialogue: "Which join keeps only matching orders?",
+                        context: "Show Mira twice for her two orders. Leave Leo out because he has no orders.",
                         query: "SELECT c.customer_name, o.order_id\nFROM customers c\n_____ orders o\n  ON c.customer_id = o.customer_id;",
                         choices: [
                             { text: "INNER JOIN", correct: true },
@@ -1326,8 +1300,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "INNER JOIN returns rows only when the join condition matches on both sides."
                     },
                     {
-                        dialogue: "Index Demon: Which operator combines the two results and removes duplicates?",
-                        context: "Both queries return one compatible column named email.\nGoal: Build one deduplicated contact list.",
+                        dialogue: "How do you build one list of unique emails?",
+                        context: "An address that appears in both customers and leads should appear just once.",
                         query: "SELECT email FROM customers\n_____\nSELECT email FROM leads;",
                         choices: [
                             { text: "UNION", correct: true },
@@ -1337,8 +1311,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "UNION combines compatible query results and removes duplicates. UNION ALL keeps duplicates."
                     },
                     {
-                        dialogue: "Index Demon: Which portable expression creates the pass or retry label?",
-                        context: "Table: tests(student_name, score)\nGoal: Label scores of 70 or higher as pass.",
+                        dialogue: "Which expression gives each score a label?",
+                        context: "Use ‘pass’ for scores of 70 or higher and ‘retry’ for lower scores.",
                         query: "SELECT student_name,\n  _____ WHEN score >= 70 THEN 'pass'\n       ELSE 'retry'\n  END AS result\nFROM tests;",
                         choices: [
                             { text: "CASE", correct: true },
@@ -1348,8 +1322,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "CASE is the portable SQL conditional expression. It finishes with END."
                     },
                     {
-                        dialogue: "Index Demon: Which predicate checks whether the related subquery returns a row?",
-                        context: "Goal: Return customers who have at least one order.",
+                        dialogue: "How do you check for at least one order?",
+                        context: "Show each customer once, even if they placed several orders.",
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
                         choices: [
                             { text: "EXISTS", correct: true },
@@ -1359,8 +1333,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "EXISTS is true when its subquery returns at least one row."
                     },
                     {
-                        dialogue: "Index Demon: Which keyword begins this named common table expression?",
-                        context: "Goal: Name the open-order query recent_orders, then select from it.",
+                        dialogue: "Which keyword starts a common table expression?",
+                        context: "Name the set of open orders recent_orders for use in the final query.",
                         query: "_____ recent_orders AS (\n  SELECT order_id FROM orders\n  WHERE status = 'open'\n)\nSELECT * FROM recent_orders;",
                         choices: [
                             { text: "WITH", correct: true },
@@ -1381,8 +1355,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 mistakeLimit: 1,
                 quests: [
                     {
-                        dialogue: "Schema Star: Which aggregate returns the greatest salary in each department?",
-                        context: "Table: employees(employee_id, department, salary)\nGoal: Return one maximum salary per department.",
+                        dialogue: "How do you find the highest salary in each department?",
+                        context: "For salaries of 40,000, 60,000 and 80,000, return 80,000.",
                         query: "SELECT department, _____(salary)\nFROM employees\nGROUP BY department;",
                         choices: [
                             { text: "MAX", correct: true },
@@ -1392,8 +1366,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "MAX returns the greatest non-NULL value in each group."
                     },
                     {
-                        dialogue: "Schema Star: Which aggregate makes the subquery calculate the overall average?",
-                        context: "Table: results(student_name, score)\nGoal: Return students whose score is above the average score.",
+                        dialogue: "Which function sets the cutoff for above-average scores?",
+                        context: "With scores of 60, 75 and 90, only the student who scored 90 should qualify.",
                         query: "SELECT student_name\nFROM results\nWHERE score > (\n  SELECT _____(score) FROM results\n);",
                         choices: [
                             { text: "AVG", correct: true },
@@ -1403,8 +1377,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "AVG calculates the mean. The scalar subquery supplies that value to the outer WHERE condition."
                     },
                     {
-                        dialogue: "Schema Star: Which portable predicate includes both ends of the range?",
-                        context: "Table: products(product_name, price)\nGoal: Keep prices from 10 through 20, including 10 and 20.",
+                        dialogue: "Which condition includes both ends of a range?",
+                        context: "Keep prices from 10 through 20. Both 10 and 20 should qualify.",
                         query: "SELECT product_name\nFROM products\nWHERE price _____ 10 AND 20;",
                         choices: [
                             { text: "BETWEEN", correct: true },
@@ -1414,8 +1388,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "BETWEEN is inclusive, so BETWEEN 10 AND 20 includes both boundary values."
                     },
                     {
-                        dialogue: "Schema Star: Which pattern returns names that begin with the letter A?",
-                        context: "Table: heroes(hero_name)\nIn a LIKE pattern, % represents any sequence of characters.",
+                        dialogue: "Which pattern matches names starting with A?",
+                        context: "Keep ADA and ASH, but skip LUNA. In a LIKE pattern, % can match any sequence of characters.",
                         query: "SELECT hero_name\nFROM heroes\nWHERE hero_name LIKE _____;",
                         choices: [
                             { text: "'A%'", correct: true },
@@ -1425,8 +1399,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                         explanation: "'A%' requires A first, followed by zero or more characters."
                     },
                     {
-                        dialogue: "Schema Star: Which predicate finds customers that have no matching order?",
-                        context: "Goal: Keep a customer only when the related order subquery returns no rows.",
+                        dialogue: "How do you find customers with no orders?",
+                        context: "Keep Leo only if the inner query finds no order with his customer ID.",
                         query: "SELECT c.customer_name\nFROM customers c\nWHERE _____ (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.customer_id\n);",
                         choices: [
                             { text: "NOT EXISTS", correct: true },
@@ -1450,7 +1424,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
                 level.quests.forEach((quest, questIndex) => {
                     const correctAnswers = quest.choices.filter(choice => choice.correct);
-                    if (!quest.context || !quest.query || !quest.explanation || quest.query.split("_____").length !== 2) {
+                    if (!quest.dialogue || !quest.context || !quest.query || !quest.explanation || quest.query.split("_____").length !== 2) {
                         throw new Error("Level " + levelIndex + ", question " + questIndex + " needs context, an explanation and a query with one blank.");
                     }
                     if (quest.choices.length < 2 || correctAnswers.length !== 1) {
