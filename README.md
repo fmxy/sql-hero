@@ -4,6 +4,8 @@
 
 SQL Hero is a pixel-art game where you fight monsters by completing SQL queries. Start with the Syntax Slime, take on the NULL Dragon, or jump straight to the Schema Star if you’re feeling brave.
 
+[![SQL Wizard faces the NULL Dragon in a challenge to find missing email addresses with SQL](docs/gameplay.jpg)](https://sql-hero.com/)
+
 ## How to play
 
 Pick a boss. Each turn gives you a goal and a query with a piece missing. Choose the SQL that fills the gap.
